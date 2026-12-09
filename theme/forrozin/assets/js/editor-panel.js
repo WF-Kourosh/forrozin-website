@@ -150,11 +150,17 @@
 		const dates = parseList( meta.fz_entries ).map( ( r ) => r.date ).filter( ok ).sort();
 		const count = ok( meta.fz_count_from ) ? meta.fz_count_from : ( dates[ 0 ] || ( ok( meta.fz_end ) ? meta.fz_end : '' ) );
 		const end = ok( meta.fz_end ) ? meta.fz_end : ( dates[ dates.length - 1 ] || count );
-		const published = String( postDate || '' ).slice( 0, 10 );
+		/* A new, unsaved event has no date yet: it would be published today. */
+		const published = ok( String( postDate || '' ).slice( 0, 10 ) ) ? String( postDate ).slice( 0, 10 ) : addDays( new Date().toISOString().slice( 0, 10 ), 0 );
 		const announce = ok( meta.fz_announce ) ? meta.fz_announce : published;
-		if ( ! ok( announce ) || ! ok( end ) ) {
-			return el( 'p', { style: { margin: 0, color: '#757575' } }, 'Trage "Erster Tag" und "Letzter Tag" ein, dann siehst du hier den Ablauf.' );
+		const muted = ( text ) => el( 'p', { style: { margin: 0, color: '#757575' } }, text );
+		if ( ! ok( end ) ) {
+			return muted( 'Trage "Erster Tag" und "Letzter Tag" ein, dann siehst du hier den Ablauf.' );
 		}
+		if ( announce > end ) {
+			return el( 'p', { style: { margin: 0, color: '#b32d2e' } }, '"Ankündigen ab" liegt nach dem letzten Tag: So erscheint das Event nie auf der Startseite.' );
+		}
+		const archived = meta.fz_archive !== false;
 		const ranges = extra.filter( ( r ) => ok( r.from ) && ok( r.to ) ).map( ( r ) => ( { from: r.from, to: r.to, label: r.label || '' } ) );
 		if ( days > 0 && count ) ranges.push( { from: addDays( count, -days ), to: end, label: '' } );
 		/* walk day by day and group equal states */
@@ -168,11 +174,12 @@
 		}
 		return el( Fragment, null,
 			ok( meta.fz_announce ) ? null : el( 'p', { style: { marginTop: 0, color: '#757575' } }, 'Ohne "Ankündigen ab" erscheint es ab dem Tag, an dem es veröffentlicht wird.' ),
+			ok( meta.fz_end ) ? null : el( 'p', { style: { marginTop: 0, color: '#757575' } }, 'Ohne "Letzter Tag" gilt der letzte Termin im Kalender.' ),
 			el( 'ul', { style: { margin: 0, paddingLeft: '18px', display: 'grid', gap: '6px' } },
 				rows.map( ( r, i ) => el( 'li', { key: i },
 					el( 'strong', null, fmt( r.from ) + ( r.to !== r.from ? '–' + fmt( r.to ) : '' ) ),
 					' ' + ( r.state === 'below' ? 'unter den Kursen' : 'ganz oben' + r.state.slice( 3 ) )
-				) ).concat( [ el( 'li', { key: 'end' }, el( 'strong', null, 'ab ' + fmt( addDays( end, 1 ) ) ), ' im Archiv' ) ] )
+				) ).concat( [ el( 'li', { key: 'end' }, el( 'strong', null, 'ab ' + fmt( addDays( end, 1 ) ) ), archived ? ' im Archiv' : ' nicht mehr zu sehen' ) ] )
 			)
 		);
 	}
@@ -184,12 +191,21 @@
 		return el( 'div', { style: { display: 'grid', gap: '10px' } },
 			el( 'p', { style: { margin: 0 } }, 'Die Flyer, die ihr für Telegram und Instagram macht. Die ersten zwei erscheinen auf der Startseite, alle auf der Event-Seite, zum Ansehen und Herunterladen.' ),
 			el( 'div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' } },
-				media.map( ( m, i ) => m
-					? el( 'img', { key: ids[ i ], src: ( m.media_details && m.media_details.sizes && m.media_details.sizes.thumbnail ? m.media_details.sizes.thumbnail.source_url : m.source_url ), alt: '', style: { width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: '4px' } } )
-					: el( 'span', { key: ids[ i ] || i }, '…' ) )
+				media.map( ( m, i ) => el( 'div', { key: ids[ i ] || i, style: { position: 'relative' } },
+					m
+						? el( 'img', { src: ( m.media_details && m.media_details.sizes && m.media_details.sizes.thumbnail ? m.media_details.sizes.thumbnail.source_url : m.source_url ), alt: '', style: { width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: '4px', display: 'block' } } )
+						: el( 'span', null, '…' ),
+					/* Remove just this flyer. */
+					el( C.Button, {
+						icon: 'no-alt', label: 'Diesen Flyer entfernen', size: 'small',
+						style: { position: 'absolute', top: '2px', right: '2px', background: '#fff', borderRadius: '50%', minWidth: 0, padding: 0, height: '24px', width: '24px' },
+						onClick: () => onChange( ids.filter( ( x, j ) => j !== i ) ),
+					} )
+				) )
 			),
 			MediaUpload ? el( MediaUpload, {
-				allowedTypes: [ 'image' ], multiple: true, gallery: false, value: ids,
+				/* "add": clicking or uploading adds to the saved flyers instead of replacing them. */
+				allowedTypes: [ 'image' ], multiple: 'add', gallery: false, value: ids,
 				onSelect: ( items ) => onChange( items.map( ( m ) => m.id ) ),
 				render: ( { open } ) => el( C.Button, { variant: 'secondary', onClick: open }, ids.length ? 'Flyer ändern' : 'Flyer auswählen oder hochladen' ),
 			} ) : null,

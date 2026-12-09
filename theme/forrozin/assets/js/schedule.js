@@ -37,11 +37,13 @@
 		topRange: ( s, today ) => ( s.top || [] ).find( ( r ) => r.from <= today && today <= r.to ) || null,
 		promoted: ( s, today ) => core.visible( s, today ) && !! core.topRange( s, today ),
 		/* Status text: a labelled top period ("Ticketverkauf läuft") wins over the countdown. */
+		/* Same order as fz_status_text(): over → "Vorbei"; sold out wins over labels; then the label; then the countdown. */
 		status( s, today, where ) {
+			const p = core.pill( s, today );
+			if ( s.end && today > s.end ) return p;
+			if ( s.soldOut && today < s.countFrom ) return where === 'badge' ? p + ' · ausverkauft' : 'Pässe ausverkauft · ' + p;
 			const r = core.topRange( s, today );
 			if ( r && r.label ) return r.label;
-			const p = core.pill( s, today );
-			if ( s.soldOut && today < s.countFrom ) return where === 'badge' ? p + ' · ausverkauft' : 'Pässe ausverkauft · ' + p;
 			return p;
 		},
 		pill( s, today ) {
@@ -57,7 +59,7 @@
 			return lv === '3' || lv === '4' || lv === '5' || lv === 'gaf';
 		},
 		/* Only http(s) links, site paths and in-page anchors; anything else (e.g. javascript:) becomes "#". */
-		safeUrl: ( u ) => ( /^(https?:\/\/|\/|#)/i.test( String( u || '' ) ) ? String( u ) : '#' ),
+		safeUrl: ( u ) => ( /^(https?:\/\/|\/(?!\/)|#)/i.test( String( u || '' ) ) ? String( u ) : '#' ), // not "//other-site"
 		entries( data, today ) {
 			const out = [];
 			data.courses.filter( ( c ) => ! c.ext ).forEach( ( c ) => c.dates.forEach( ( x ) => out.push( {
@@ -76,7 +78,7 @@
 		nextUpText( data, today ) {
 			const n = core.next( data, today );
 			return n
-				? ( core.rel( n.date, today ) || WD[ parse( n.date ).getDay() ] ) + ' ' + dm( n.date ) + ' · ' + n.time + ' ' + n.name + ' · ' + n.place
+				? [ ( core.rel( n.date, today ) || WD[ parse( n.date ).getDay() ] ) + ' ' + dm( n.date ), ( n.time + ' ' + n.name ).trim(), n.place ].filter( Boolean ).join( ' · ' )
 				: 'Die nächste Kursreihe wird bald angekündigt';
 		},
 		badge( data, today ) {
@@ -84,7 +86,7 @@
 				.sort( ( a, b ) => ( core.promoted( b, today ) - core.promoted( a, today ) ) || ( a.countFrom < b.countFrom ? -1 : 1 ) );
 			const s = live[ 0 ];
 			if ( ! s ) return { href: 'https://t.me/Forrozin', title: 'Neue Kursreihe', when: 'Termine werden bald angekündigt', pill: 'Auf Telegram folgen' };
-			return { href: '#' + s.id, title: s.title, when: s.when, pill: core.status( s, today, 'badge' ) };
+			return { href: '#' + s.id, url: s.url, title: s.title, when: s.when, pill: core.status( s, today, 'badge' ) };
 		},
 		/* Where each special event goes: 'top', 'below' or null (hidden). */
 		placement( data, today ) {
@@ -117,7 +119,7 @@
 			const when = g.next
 				? 'nächster Termin ' + ( g.next === today ? 'heute' : WD[ parse( g.next ).getDay() ] + ' ' + dm( g.next ) ) + ', bis ' + dm( g.last )
 				: 'neue Kurse zum Semesterstart';
-			return { title: ( days[ g.day ] || '' ) + ' außerdem: Forró beim ' + g.label, times: g.items.map( ( i ) => i.time + ' ' + i.name ).join( ' · ' ), when };
+			return { title: ( days[ g.day ] || '' ) + ( g.label ? ' außerdem: Forró beim ' + g.label : ' außerdem: Forró mit Anmeldung woanders' ), times: g.items.map( ( i ) => i.time + ' ' + i.name ).join( ' · ' ), when };
 		},
 		progress( c, today ) {
 			const held = c.dates.filter( ( x ) => ! x.cancel );
@@ -189,7 +191,7 @@
 			return '<article class="aday' + ( date === today ? ' is-today' : '' ) + ( isFest ? ' is-fest' : '' ) + ( isFeier ? ' is-special' : '' ) + '">' +
 				'<div class="adate"><span class="wd">' + WDL[ parse( date ).getDay() ] + '</span><span class="dm">' + esc( dm( date ) ) + '</span>' + ( r ? '<span class="rel">' + r + '</span>' : '' ) + '</div>' +
 				'<ul class="aitems">' + items.map( ( e ) => {
-					const sub = e.cancel ? 'Fällt aus: ' + esc( e.cancel ) : e.swap ? esc( e.swap ) + ( e.place ? ' · ' + esc( e.place ) : '' ) : esc( e.place ) + ( e.who ? ' · ' + esc( e.who ) : '' );
+					const sub = e.cancel ? ( e.cancel === 'entfällt' ? 'Fällt aus' : 'Fällt aus: ' + esc( e.cancel ) ) : [ e.swap, e.place, e.swap ? '' : e.who ].filter( Boolean ).map( esc ).join( ' · ' );
 					const what = '<b>' + esc( e.name ) + '</b>' + ( e.theme ? '<span class="theme">Thema: ' + esc( e.theme ) + '</span>' : '' ) + '<span class="sub">' + sub + '</span>';
 					const tag = e.cancel ? '<span class="chip off">entfällt</span>' : e.swap ? '<span class="chip fest">geändert</span>' : chip( e.lv );
 					/* Link to the event's section if this page has it (homepage), otherwise to the event page. */
@@ -203,7 +205,7 @@
 		if ( extBox ) {
 			extBox.innerHTML = core.ext( data, today ).map( ( g ) => {
 				const t = core.extText( g, today );
-				return '<p class="ext-line"><span class="ext-tag">' + esc( g.label ) + '</span><span class="ext-body"><b>' + esc( t.title ) + '</b> ' + esc( t.times ) +
+				return '<p class="ext-line">' + ( g.label ? '<span class="ext-tag">' + esc( g.label ) + '</span>' : '' ) + '<span class="ext-body"><b>' + esc( t.title ) + '</b> ' + esc( t.times ) +
 					'<span class="sub">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + '</span></span>' +
 					'<a class="ext-link" href="' + esc( core.safeUrl( g.url ) ) + '">Zur Anmeldung</a></p>';
 			} ).join( '' );
@@ -244,7 +246,7 @@
 				} ).join( '' ) + '</ul></article>';
 		} ).join( '' ) + core.ext( data, today ).map( ( g ) => {
 				const t = core.extText( g, today );
-				return '<article class="day ext"><div class="day-head"><h3>' + esc( dayNames[ g.day ] || '' ) + ' · ' + esc( g.label ) + '</h3><span class="venue">' + esc( g.place ) + '</span></div>' +
+				return '<article class="day ext"><div class="day-head"><h3>' + esc( dayNames[ g.day ] || '' ) + ( g.label ? ' · ' + esc( g.label ) : '' ) + '</h3><span class="venue">' + esc( g.place ) + '</span></div>' +
 					'<ul class="ext-slots">' + g.items.map( ( i ) => '<li><time>' + esc( i.time ) + '–' + esc( i.end ) + '</time> <b>' + esc( i.name ) + '</b>' + ( i.who ? ' <span>' + esc( i.who ) + '</span>' : '' ) + '</li>' ).join( '' ) + '</ul>' +
 					'<p class="ext-foot">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + ' · <a href="' + esc( core.safeUrl( g.url ) ) + '">Zur Anmeldung</a></p></article>';
 			} ).join( '' );
@@ -272,7 +274,7 @@
 			const m = d.className.match( /fz-day-(\d{4}-\d{2}-\d{2})/ );
 			d.classList.toggle( 'is-today', !! m && m[ 1 ] === state.today );
 		} );
-		$$( '[data-fz-until]' ).forEach( ( el ) => { el.hidden = el.getAttribute( 'data-fz-until' ) < state.today; } ); // e.g. ticket buttons
+		$$( '[data-fz-until]' ).forEach( ( el ) => { const u = el.getAttribute( 'data-fz-until' ); el.hidden = !! u && u < state.today; } ); // e.g. ticket buttons
 		$$( '[data-fz-end]' ).forEach( ( li ) => { const end = li.getAttribute( 'data-fz-end' ); li.hidden = ! end || end >= state.today; } );
 	}
 
@@ -282,7 +284,9 @@
 		const badge = $( '[data-fz="badge"]' );
 		if ( badge ) {
 			const b = core.badge( data, state.today );
-			badge.setAttribute( 'href', b.href );
+			/* The event's section if this page shows it, otherwise the event's own page. */
+			const sec = b.href.charAt( 0 ) === '#' ? document.getElementById( b.href.slice( 1 ) ) : null;
+			badge.setAttribute( 'href', b.href.charAt( 0 ) !== '#' || ( sec && ! sec.hidden ) ? b.href : core.safeUrl( b.url ) );
 			$( '[data-fz="badge-title"]', badge ).textContent = b.title;
 			$( '[data-fz="badge-when"]', badge ).textContent = b.when;
 			$( '[data-fz="badge-pill"]', badge ).textContent = b.pill;

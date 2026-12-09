@@ -110,8 +110,8 @@ $courses = array(
 	array( 'gafieira-pratica', 'Samba de Gafieira Prática', 'thu', '20:00', '21:00', 'Tanzhalle', 'Saal 4', 'mit Luisa & António · auf Spendenbasis', 'gaf', false,
 		array(
 			array( 'date' => '2026-11-12', 'status' => 'ok', 'theme' => 'Facão' ),
-			array( 'date' => '2026-11-19', 'status' => 'cancel', 'note' => 'entfällt' ),
-			array( 'date' => '2026-11-26', 'status' => 'cancel', 'note' => 'entfällt (Festival)' ),
+			array( 'date' => '2026-11-19', 'status' => 'cancel' ),
+			array( 'date' => '2026-11-26', 'status' => 'cancel', 'note' => 'Festival' ),
 			array( 'date' => '2026-12-03', 'status' => 'ok', 'theme' => 'Pescaria' ),
 			array( 'date' => '2026-12-10', 'status' => 'ok', 'theme' => 'Corte' ),
 			array( 'date' => '2026-12-17', 'status' => 'ok', 'theme' => 'Manteiga' ),

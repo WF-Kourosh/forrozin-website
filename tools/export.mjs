@@ -13,7 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
 const PORT = 9400;
 const ORIGIN = (process.env.FZ_ORIGIN || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
-const BASE = process.env.FZ_BASE || '/forrozin-website/';
+const BASE = ('/' + (process.env.FZ_BASE || '/forrozin-website/') + '/').replace(/\/{2,}/g, '/'); // always "/…/"
 const START_PAGES = ['/', '/neuigkeiten/', '/ueber-uns/'];
 const SKIP = [/^\/wp-admin/, /^\/wp-login\.php/, /^\/wp-json/, /^\/xmlrpc\.php/, /\/feed\/?$/, /^\/wp-sitemap/, /^\/author\//, /^\/comments\//, /^\/\?/];
 const ASSET = /\.(css|js|mjs|woff2?|ttf|otf|png|jpe?g|gif|webp|avif|svg|ico|json|txt)$/i;
@@ -146,7 +146,7 @@ async function crawl() {
       continue;
     }
     const html = await res.text();
-    const php = html.match(/(Fatal error|Parse error|Warning|Notice|Deprecated)<\/b>:|There has been a critical error/);
+    const php = html.match(PHP_PROBLEM);
     if (php) errors.push(`PHP problem on ${path}: ${php[0]}`);
     for (const u of findUrls(html, ORIGIN + path)) enqueue(u, path);
     const out = filePathFor(path, true);
@@ -157,7 +157,7 @@ async function crawl() {
 
   while (assetQueue.length) {
     const path = assetQueue.shift();
-    const res = await fetch(ORIGIN + path);
+    const res = await fetch(ORIGIN + path, { redirect: 'manual' }); // a redirect would save an HTML page as an image or script
     if (res.status !== 200) { errors.push(`${res.status} ${path} (asset)`); continue; }
     const out = filePathFor(path, false);
     await mkdir(dirname(out), { recursive: true });
@@ -175,7 +175,9 @@ async function crawl() {
   // 404 page: GitHub Pages serves dist/404.html for any missing path.
   const nf = await fetch(ORIGIN + '/diese-seite-gibt-es-nicht/');
   if (nf.status !== 404) errors.push(`404 page returned ${nf.status}`);
-  await writeFile(join(DIST, '404.html'), rewrite(cleanHtml(await nf.text())));
+  const nfHtml = await nf.text();
+  if (PHP_PROBLEM.test(nfHtml)) errors.push('PHP problem on the 404 page');
+  await writeFile(join(DIST, '404.html'), rewrite(cleanHtml(nfHtml)));
 
   return { pages, assets, errors };
 }
@@ -192,7 +194,10 @@ async function addDir(files, dir, prefix) {
 async function extras() {
   await writeFile(join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   await writeFile(join(DIST, '.nojekyll'), '');
-  await writeFile(join(DIST, 'blueprint.json'), await readFile(join(ROOT, 'blueprint', 'web.json')));
+  const blueprint = await readFile(join(ROOT, 'blueprint', 'web.json'), 'utf8');
+  const bp = JSON.parse(blueprint); // a syntax error stops the build here instead of breaking "Selbst ausprobieren"
+  if (!Array.isArray(bp.steps) || !bp.steps.length) throw new Error('blueprint/web.json has no steps');
+  await writeFile(join(DIST, 'blueprint.json'), blueprint);
   const files = {};
   await addDir(files, join(ROOT, 'theme', 'forrozin'), 'forrozin');
   await writeFile(join(DIST, 'forrozin-theme.zip'), zipSync(files, { level: 9 }));
@@ -212,6 +217,8 @@ async function leftovers(dir, hits = []) {
 
 /* ---------- sanity: is this really the showcase, with content? ---------- */
 const MUST_HAVE = ['/', '/kurse/', '/neuigkeiten/', '/ueber-uns/', '/events/festival-2026/', '/events/weihnachtsfeier-2026/'];
+// PHP errors in a page, with or without HTML formatting
+const PHP_PROBLEM = /(Fatal error|Parse error|Warning|Notice|Deprecated)(<\/b>)?: .{0,300}? in (<b>)?\/wordpress\/|There has been a critical error/;
 
 async function sanity(pages) {
   const problems = [];
@@ -227,6 +234,19 @@ async function sanity(pages) {
     if (!d.specials || d.specials.length < 2) problems.push('homepage data has ' + (d.specials || []).length + ' events');
   } catch (e) {
     problems.push('#fz-data is not valid JSON: ' + e.message);
+  }
+  // Flyers: the seed imports them silently, so check the result. Every flyer image must exist in dist/.
+  try {
+    const fest = await readFile(join(DIST, 'events', 'festival-2026', 'index.html'), 'utf8');
+    const imgs = [...fest.matchAll(/<a class="flyer-img" href="([^"]+)"/g)].map((x) => x[1]);
+    if (imgs.length < 2) problems.push('festival page shows ' + imgs.length + ' flyers');
+    for (const src of imgs) {
+      const rel = src.startsWith(BASE) ? src.slice(BASE.length) : null;
+      if (!rel) { problems.push('flyer outside the site: ' + src); continue; }
+      try { await stat(join(DIST, ...rel.split('/'))); } catch { problems.push('flyer missing in dist/: ' + rel); }
+    }
+  } catch {
+    problems.push('festival page was not written');
   }
   return problems;
 }

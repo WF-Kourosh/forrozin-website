@@ -46,13 +46,17 @@ function fz_pill_text( $s, $today ) {
  * $where is 'section' (pill on the event) or 'badge' (hero badge). Mirrors core.status() in schedule.js.
  */
 function fz_status_text( $s, $today, $where = 'section' ) {
+	$pill = fz_pill_text( $s, $today );
+	if ( '' !== $s['end'] && $today > $s['end'] ) {
+		return $pill; // "Vorbei", even if an extra period was set too long
+	}
+	if ( $s['soldOut'] && $today < $s['countFrom'] ) {
+		/* Sold out wins over labels like "Ticketverkauf läuft". */
+		return 'badge' === $where ? $pill . ' · ausverkauft' : 'Pässe ausverkauft · ' . $pill;
+	}
 	$r = fz_top_range( $s, $today );
 	if ( $r && '' !== $r['label'] ) {
 		return $r['label'];
-	}
-	$pill = fz_pill_text( $s, $today );
-	if ( $s['soldOut'] && $today < $s['countFrom'] ) {
-		return 'badge' === $where ? $pill . ' · ausverkauft' : 'Pässe ausverkauft · ' . $pill;
 	}
 	return $pill;
 }
@@ -73,19 +77,7 @@ function fz_render_flyers( $flyers, $class = '' ) {
 
 /** Flyers of the current course series (set under Kurse → Kursreihe & Flyer). */
 function fz_series_flyers() {
-	return fz_flyers_data( fz_json_list( get_option( 'fz_series_flyers', '[]' ) ) );
-}
-
-/** Event post by slug. One query for all events, not one per section. */
-function fz_event_post( $slug ) {
-	static $map = null;
-	if ( null === $map ) {
-		$map = array();
-		foreach ( get_posts( array( 'post_type' => 'fz_event', 'post_status' => 'publish', 'posts_per_page' => -1, 'no_found_rows' => true ) ) as $p ) {
-			$map[ $p->post_name ] = $p;
-		}
-	}
-	return isset( $map[ $slug ] ) ? $map[ $slug ] : null;
+	return fz_flyers_data( fz_json_ids( get_option( 'fz_series_flyers', '[]' ) ) );
 }
 
 /**
@@ -112,24 +104,27 @@ function fz_section_content( $event ) {
 	$post = $before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 	if ( $before ) {
 		setup_postdata( $before );
+	} else {
+		wp_reset_postdata();
 	}
 	return $html;
 }
 
 /** One special event as a homepage section. */
 function fz_render_event_section( $s, $hidden, $today ) {
-	$post = fz_event_post( $s['id'] );
+	$post = get_post( $s['pid'] ); // already loaded with the event data, no extra query
 	if ( ! $post ) {
 		return '';
 	}
+	$all = fz_special_flyers( $s );
 	$eyebrow = get_post_meta( $post->ID, 'fz_eyebrow', true );
 	$ticket  = esc_url_raw( (string) get_post_meta( $post->ID, 'fz_ticket_url', true ), array( 'http', 'https' ) );
 	$label   = get_post_meta( $post->ID, 'fz_ticket_label', true );
 	$pill    = fz_status_text( $s, $today, 'section' );
-	$flyers  = fz_render_flyers( array_slice( $s['flyers'], 0, 2 ) );
-	$more    = count( $s['flyers'] ) - 2;
+	$flyers  = fz_render_flyers( array_slice( $all, 0, 2 ) );
+	$more    = count( $all ) - 2;
 	if ( $more > 0 ) {
-		$flyers = substr( $flyers, 0, -6 ) . '<a class="textlink flyer-more" href="' . esc_url( get_permalink( $post ) ) . '#flyer">Alle ' . count( $s['flyers'] ) . ' Flyer ansehen</a></div>';
+		$flyers = substr( $flyers, 0, -6 ) . '<a class="textlink flyer-more" href="' . esc_url( get_permalink( $post ) ) . '#flyer">Alle ' . count( $all ) . ' Flyer ansehen</a></div>';
 	}
 	$style = in_array( $s['style'], array( 'festival', 'feier' ), true ) ? $s['style'] : 'festival';
 
@@ -179,7 +174,7 @@ function fz_render_agenda_fallback( $today, $max_days = 5 ) {
 		$ts    = strtotime( $date . ' 12:00:00' );
 		$html .= '<article class="aday"><div class="adate"><span class="wd">' . esc_html( $weekdays[ (int) gmdate( 'w', $ts ) ] ) . '</span><span class="dm">' . esc_html( gmdate( 'd.m.', $ts ) ) . '</span></div><ul class="aitems">';
 		foreach ( $items as $e ) {
-			$sub   = $e['cancel'] ? 'Fällt aus: ' . $e['cancel'] : ( $e['swap'] ? $e['swap'] . ' · ' . $e['place'] : $e['place'] . ' · ' . $e['who'] );
+			$sub   = $e['cancel'] ? ( 'entfällt' === $e['cancel'] ? 'Fällt aus' : 'Fällt aus: ' . $e['cancel'] ) : implode( ' · ', array_filter( array( $e['swap'], $e['place'], $e['swap'] ? '' : $e['who'] ) ) );
 			$html .= '<li class="aitem' . ( $e['cancel'] ? ' cancel' : '' ) . '"><time>' . esc_html( $e['time'] ) . '</time><div class="what"><b>' . esc_html( $e['name'] ) . '</b><span class="sub">' . esc_html( $sub ) . '</span></div><span class="chip lv">' . esc_html( $e['cancel'] ? 'entfällt' : ( 'special' === $e['lv'] ? 'Für alle' : fz_level_label( $e['lv'] ) ) ) . '</span></li>';
 		}
 		$html .= '</ul></article>';

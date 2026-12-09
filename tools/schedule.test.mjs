@@ -42,11 +42,17 @@ const data = {
   ],
 };
 
-test('01.11.: festival just announced, on top with its own label', () => {
+test('01.11.: festival just announced, on top; "sold out" wins over its label', () => {
   const t = '2026-11-01';
   assert.deepEqual({ ...core.placement(data, t) }, { festival: 'top', xmas: null });
-  assert.equal(core.badge(data, t).pill, 'Ticketverkauf läuft');
-  assert.equal(core.status(data.specials[0], t, 'section'), 'Ticketverkauf läuft');
+  assert.equal(core.badge(data, t).pill, 'In 26 Tagen · ausverkauft');
+  assert.equal(core.status(data.specials[0], t, 'section'), 'Pässe ausverkauft · In 26 Tagen');
+  // not sold out: the label of the extra period shows
+  const open = { ...data.specials[0], soldOut: false };
+  assert.equal(core.status(open, t, 'section'), 'Ticketverkauf läuft');
+  // an extra period set past the end never hides "Vorbei"
+  const long = { ...open, top: [{ from: '2026-10-30', to: '2026-12-31', label: 'Ticketverkauf läuft' }] };
+  assert.equal(core.status(long, '2026-12-05', 'section'), 'Vorbei');
 });
 
 test('12.11.: festival announced but out of focus, below the classes', () => {

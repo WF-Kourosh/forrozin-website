@@ -19,23 +19,39 @@ add_action( 'init', function () {
 	 * Sanitizers. The sidebar sends clean values; these catch the REST API and the "Custom Fields" box.
 	 * Note: fz_end is a time ("21:00") for courses but a date for events.
 	 */
-	$date = function ( $v ) {
-		$v = trim( (string) $v );
-		return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ? $v : '';
+	$str  = function ( $v ) {
+		return is_scalar( $v ) ? trim( (string) $v ) : '';
 	};
-	$url  = function ( $v ) {
-		return esc_url_raw( trim( (string) $v ), array( 'http', 'https' ) );
+	$date = function ( $v ) use ( $str ) {
+		$v = $str( $v );
+		return fz_is_date( $v ) ? $v : ''; // also rejects days that do not exist, like 2026-13-01
 	};
-	$list = function ( $v ) {
-		$d = json_decode( (string) $v, true );
-		return is_array( $d ) ? wp_json_encode( array_values( $d ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) : '[]';
+	$url  = function ( $v ) use ( $str ) {
+		return esc_url_raw( $str( $v ), array( 'http', 'https' ) );
 	};
-	$text = function ( $v ) {
-		return sanitize_text_field( (string) $v );
+	/* Lists of rows: every row a flat map of strings (see fz_json_rows), so nothing else can be stored. */
+	$rows = function ( $v ) use ( $str ) {
+		return wp_json_encode( fz_json_rows( $str( $v ) ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 	};
-	$sanitizer = function ( $post_type, $key, $type ) use ( $date, $url, $list, $text ) {
-		if ( 'string' !== $type ) {
-			return null; // booleans and integers are cast by WordPress
+	$ids  = function ( $v ) use ( $str ) {
+		return wp_json_encode( fz_json_ids( $str( $v ) ) );
+	};
+	$text = function ( $v ) use ( $str ) {
+		return sanitize_text_field( $str( $v ) );
+	};
+	/* WordPress only casts booleans and numbers for the REST API, not for the "Custom Fields" box. */
+	$bool = function ( $v ) {
+		return rest_sanitize_boolean( $v );
+	};
+	$int  = function ( $v ) {
+		return is_numeric( $v ) ? max( 0, (int) $v ) : 0;
+	};
+	$sanitizer = function ( $post_type, $key, $type ) use ( $date, $url, $rows, $ids, $text, $bool, $int ) {
+		if ( 'boolean' === $type ) {
+			return $bool;
+		}
+		if ( 'integer' === $type ) {
+			return $int;
 		}
 		if ( in_array( $key, array( 'fz_announce', 'fz_count_from' ), true ) || ( 'fz_event' === $post_type && 'fz_end' === $key ) ) {
 			return $date;
@@ -43,8 +59,11 @@ add_action( 'init', function () {
 		if ( in_array( $key, array( 'fz_ext_url', 'fz_ticket_url' ), true ) ) {
 			return $url;
 		}
-		if ( in_array( $key, array( 'fz_dates', 'fz_entries', 'fz_top_extra', 'fz_flyers' ), true ) ) {
-			return $list;
+		if ( in_array( $key, array( 'fz_dates', 'fz_entries', 'fz_top_extra' ), true ) ) {
+			return $rows;
+		}
+		if ( 'fz_flyers' === $key ) {
+			return $ids;
 		}
 		return $text;
 	};

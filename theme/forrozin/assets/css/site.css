@@ -5,7 +5,7 @@
   --fz-mata: #0F5132; --fz-mata-soft: #E3EFE6; --fz-on-mata: #FCFCF7;
   --fz-on-accent: #FFFFFF; /* text on the red and violet accents; dark in dark mode, where the accents are light */
   --fz-urucum: #D2432A; --fz-sky: #2F6FB3;
-  --fz-fest: #6E6BF0; --fz-fest-soft: #ECEBFF;
+  --fz-fest: #5A57E0; --fz-fest-soft: #ECEBFF;
   --fz-feier: #0F5132; --fz-feier-ink: #FDF3CF;
   --fz-note: #FFF1A8; --fz-note-ink: #3D3300;
   --fz-display: var(--wp--preset--font-family--display, "Bricolage Grotesque", "Arial Black", system-ui, sans-serif);

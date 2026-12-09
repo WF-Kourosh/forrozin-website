@@ -13,15 +13,8 @@ $event    = $event_id ? get_post( $event_id ) : null;
 if ( ! $event || 'fz_event' !== $event->post_type ) {
 	return;
 }
-$s = null;
-foreach ( fz_specials_data() as $x ) {
-	if ( $x['id'] === $event->post_name ) {
-		$s = $x;
-	}
-}
-if ( ! $s ) {
-	return;
-}
+/* Built from the post itself, so drafts and scheduled events show it in the preview too. */
+$s = fz_special_from_post( $event );
 $today  = fz_today();
 $ticket = esc_url_raw( (string) get_post_meta( $event->ID, 'fz_ticket_url', true ), array( 'http', 'https' ) );
 $label  = (string) get_post_meta( $event->ID, 'fz_ticket_label', true );
@@ -34,6 +27,6 @@ $label  = (string) get_post_meta( $event->ID, 'fz_ticket_label', true );
 		<span class="event-when"><?php echo esc_html( $s['when'] ); ?></span>
 	<?php endif; ?>
 	<?php if ( $ticket ) : ?>
-		<a class="btn btn-event" href="<?php echo esc_url( $ticket ); ?>" data-fz-until="<?php echo esc_attr( $s['end'] ); ?>"<?php echo $s['end'] < $today ? ' hidden' : ''; ?>><?php echo esc_html( '' !== $label ? $label : 'Tickets' ); ?></a>
+		<a class="btn btn-event" href="<?php echo esc_url( $ticket ); ?>" data-fz-until="<?php echo esc_attr( $s['end'] ); ?>"<?php echo '' !== $s['end'] && $s['end'] < $today ? ' hidden' : ''; ?>><?php echo esc_html( '' !== $label ? $label : 'Tickets' ); ?></a>
 	<?php endif; ?>
 </div>

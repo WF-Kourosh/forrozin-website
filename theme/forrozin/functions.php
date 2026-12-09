@@ -30,11 +30,23 @@ add_action( 'wp_enqueue_scripts', function () {
 	wp_enqueue_script( 'forrozin-schedule', FZ_URI . '/assets/js/schedule.js', array(), FZ_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 } );
 
+/* Remember whether this page shows any of the theme's blocks (schedule, events, badge, …). */
+add_filter( 'render_block', function ( $html, $block ) {
+	$name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+	if ( 0 === strpos( $name, 'fz/' ) && ! in_array( $name, array( 'fz/demo-banner', 'fz/note' ), true ) ) {
+		$GLOBALS['fz_page_has_blocks'] = true;
+	}
+	return $html;
+}, 10, 2 );
+
 /** Print the schedule data once, for schedule.js to re-render against the visitor's own date. */
 add_action( 'wp_footer', function () {
+	if ( empty( $GLOBALS['fz_page_has_blocks'] ) && ! fz_demo_mode() ) {
+		return; // e.g. a blog post or Impressum: nothing on it depends on the date (the showcase keeps it for its date simulator)
+	}
 	$today    = fz_today();
 	$specials = array_map( function ( $s ) {
-		unset( $s['flyers'] ); // rendered on the server; schedule.js does not need them
+		unset( $s['flyerIds'], $s['pid'] ); // only needed on the server
 		return $s;
 	}, fz_public_specials( $today ) );
 	$payload  = array(
@@ -68,9 +80,3 @@ add_action( 'init', function () {
 	remove_action( 'wp_head', 'wp_oembed_add_discovery_links' );
 	remove_action( 'wp_head', 'wp_generator' );
 } );
-
-/** German date strings for the theme's own output, independent of the site language. */
-function fz_month_name( $n ) {
-	$months = array( 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' );
-	return $months[ ( (int) $n - 1 ) % 12 ];
-}

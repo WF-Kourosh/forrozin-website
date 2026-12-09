@@ -76,7 +76,11 @@ add_filter( 'manage_fz_course_posts_columns', function ( $cols ) {
 	);
 } );
 add_action( 'manage_fz_course_posts_custom_column', function ( $col, $post_id ) {
-	$c = fz_course_from_post( get_post( $post_id ) );
+	static $cache = array(); // one build per row, not one per column
+	if ( ! isset( $cache[ $post_id ] ) ) {
+		$cache[ $post_id ] = fz_course_from_post( get_post( $post_id ) );
+	}
+	$c = $cache[ $post_id ];
 	if ( 'fz_when' === $col ) {
 		echo esc_html( fz_weekday_label( $c['day'] ) . ' ' . $c['start'] . '–' . $c['end'] . ' · ' . $c['place'] );
 	} elseif ( 'fz_level' === $col ) {
@@ -103,13 +107,21 @@ add_filter( 'manage_fz_event_posts_columns', function ( $cols ) {
 	);
 } );
 add_action( 'manage_fz_event_posts_custom_column', function ( $col, $post_id ) {
-	$s = fz_special_from_post( get_post( $post_id ) );
+	static $cache = array(); // one build per row, not one per column
+	if ( ! isset( $cache[ $post_id ] ) ) {
+		$cache[ $post_id ] = fz_special_from_post( get_post( $post_id ) );
+	}
+	$s = $cache[ $post_id ];
 	if ( 'fz_when' === $col ) {
 		echo esc_html( $s['when'] );
 	} elseif ( 'fz_status' === $col ) {
 		$today = fz_today();
-		if ( $today > $s['end'] ) {
-			echo 'vorbei (im Archiv)';
+		if ( 'publish' !== get_post_status( $post_id ) ) {
+			echo '<span style="color:#888">noch nicht veröffentlicht</span>';
+		} elseif ( '' === $s['end'] ) {
+			echo '<span style="color:#b32d2e">noch ohne Datum</span>';
+		} elseif ( $today > $s['end'] ) {
+			echo $s['archive'] ? 'vorbei (im Archiv)' : 'vorbei';
 		} elseif ( fz_promoted( $s, $today ) ) {
 			echo '<strong>ganz oben</strong>';
 		} elseif ( fz_visible( $s, $today ) ) {
@@ -119,3 +131,65 @@ add_action( 'manage_fz_event_posts_custom_column', function ( $col, $post_id ) {
 		}
 	}
 }, 10, 2 );
+
+/*
+ * Events that are published but not announced yet ("Ankündigen ab" in the future) stay out of
+ * public view on the real site: their page, search, the sitemap and the REST API. People who can
+ * edit the event still see it. The showcase (demo mode) keeps them, for the date simulator.
+ */
+function fz_unannounced_event_ids() {
+	static $ids = null;
+	if ( null === $ids ) {
+		$ids   = array();
+		$today = fz_today();
+		if ( ! fz_demo_mode() ) {
+			foreach ( fz_specials_data() as $s ) {
+				if ( $s['announce'] > $today ) {
+					$ids[] = (int) $s['pid'];
+				}
+			}
+		}
+	}
+	return $ids;
+}
+
+function fz_hidden_from_public( $post_id ) {
+	return in_array( (int) $post_id, fz_unannounced_event_ids(), true ) && ! current_user_can( 'edit_post', $post_id );
+}
+
+add_action( 'template_redirect', function () {
+	if ( is_singular( 'fz_event' ) && fz_hidden_from_public( get_queried_object_id() ) ) {
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+	}
+} );
+
+add_action( 'pre_get_posts', function ( $q ) {
+	if ( ! is_admin() && $q->is_main_query() && $q->is_search() && ! current_user_can( 'edit_others_posts' ) && fz_unannounced_event_ids() ) {
+		$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), fz_unannounced_event_ids() ) );
+	}
+} );
+
+add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
+	if ( 'fz_event' === $post_type && fz_unannounced_event_ids() ) {
+		$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), fz_unannounced_event_ids() );
+	}
+	return $args;
+}, 10, 2 );
+
+add_filter( 'rest_fz_event_query', function ( $args ) {
+	if ( ! current_user_can( 'edit_others_posts' ) && fz_unannounced_event_ids() ) {
+		$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), fz_unannounced_event_ids() );
+	}
+	return $args;
+} );
+
+/* A single unannounced event over REST: answer "not found" before WordPress loads it. */
+add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $request ) {
+	if ( ! is_wp_error( $response ) && preg_match( '#^/wp/v2/fz_event/(\d+)$#', $request->get_route(), $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
+		return new WP_Error( 'rest_post_invalid_id', 'Ungültige Beitrags-ID.', array( 'status' => 404 ) );
+	}
+	return $response;
+}, 10, 3 );

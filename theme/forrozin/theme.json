@@ -14,7 +14,7 @@
         { "slug": "mata", "name": "Grün", "color": "#0F5132" },
         { "slug": "mata-soft", "name": "Grün hell", "color": "#E3EFE6" },
         { "slug": "urucum", "name": "Rot", "color": "#D2432A" },
-        { "slug": "fest", "name": "Festival-Violett", "color": "#6E6BF0" },
+        { "slug": "fest", "name": "Festival-Violett", "color": "#5A57E0" },
         { "slug": "ink", "name": "Tinte", "color": "#13261B" },
         { "slug": "paper", "name": "Papier", "color": "#FCFCF7" }
       ]

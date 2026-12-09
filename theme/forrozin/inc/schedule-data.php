@@ -10,9 +10,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Today in the site's timezone, as Y-m-d. */
+/**
+ * Today in Freiburg, as Y-m-d. Fixed to Europe/Berlin (like schedule.js), so the page and the script
+ * agree even if the site's own timezone setting is UTC or a fixed offset.
+ */
 function fz_today() {
-	return wp_date( 'Y-m-d' );
+	return wp_date( 'Y-m-d', null, new DateTimeZone( 'Europe/Berlin' ) );
 }
 
 function fz_weekday_label( $key, $long = true ) {
@@ -47,14 +50,48 @@ function fz_json_list( $raw ) {
 	return is_array( $list ) ? $list : array();
 }
 
+/**
+ * A JSON list of rows (dates, entries, periods), each row a flat map of strings. Anything else is
+ * dropped, so a hand-made or broken value can never reach string functions as an array (a fatal
+ * TypeError in PHP 8).
+ */
+function fz_json_rows( $raw ) {
+	$rows = array();
+	foreach ( fz_json_list( $raw ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$clean = array();
+		foreach ( $row as $k => $v ) {
+			if ( is_string( $k ) && ( is_scalar( $v ) || null === $v ) ) {
+				$clean[ $k ] = is_bool( $v ) ? ( $v ? '1' : '' ) : (string) $v;
+			}
+		}
+		if ( $clean ) {
+			$rows[] = $clean; // a row with nothing usable left is dropped
+		}
+	}
+	return $rows;
+}
+
+/** A JSON list of attachment IDs. */
+function fz_json_ids( $raw ) {
+	return array_values( array_filter( array_map( 'intval', array_filter( fz_json_list( $raw ), 'is_numeric' ) ) ) );
+}
+
+/** "2026-12-22": the format and a real calendar day. */
+function fz_is_date( $d ) {
+	return is_string( $d ) && preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $d, $p ) && checkdate( (int) $p[2], (int) $p[3], (int) $p[1] );
+}
+
 /** One course series in the shape schedule.js expects. */
 function fz_course_from_post( $post ) {
 	$m     = function ( $key ) use ( $post ) {
 		return get_post_meta( $post->ID, $key, true );
 	};
 	$dates = array();
-	foreach ( fz_json_list( $m( 'fz_dates' ) ) as $row ) {
-		if ( empty( $row['date'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $row['date'] ) ) {
+	foreach ( fz_json_rows( $m( 'fz_dates' ) ) as $row ) {
+		if ( ! isset( $row['date'] ) || ! fz_is_date( $row['date'] ) ) {
 			continue;
 		}
 		$d      = array( 'date' => $row['date'] );
@@ -89,7 +126,7 @@ function fz_course_from_post( $post ) {
 		'place'   => $room ? $place . ' · ' . $room : $place,
 		'venue'   => $place,
 		'lv'      => (string) $m( 'fz_level' ),
-		'starter' => (bool) $m( 'fz_starter' ),
+		'starter' => rest_sanitize_boolean( $m( 'fz_starter' ) ),
 		'dates'   => $dates,
 		'ext'     => '' === $ext ? null : array(
 			'label' => (string) $m( 'fz_ext_label' ),
@@ -106,8 +143,8 @@ function fz_special_from_post( $post ) {
 	};
 	$entries = array();
 	$place   = (string) $m( 'fz_place' );
-	foreach ( fz_json_list( $m( 'fz_entries' ) ) as $row ) {
-		if ( empty( $row['date'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $row['date'] ) ) {
+	foreach ( fz_json_rows( $m( 'fz_entries' ) ) as $row ) {
+		if ( ! isset( $row['date'] ) || ! fz_is_date( $row['date'] ) ) {
 			continue;
 		}
 		$title     = isset( $row['title'] ) ? trim( (string) $row['title'] ) : '';
@@ -122,12 +159,9 @@ function fz_special_from_post( $post ) {
 	usort( $entries, function ( $a, $b ) {
 		return strcmp( $a['date'] . $a['time'], $b['date'] . $b['time'] );
 	} );
-	$is_date  = function ( $d ) {
-		return (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $d );
-	};
-	$end      = $is_date( $m( 'fz_end' ) ) ? (string) $m( 'fz_end' ) : '';
-	$count    = $is_date( $m( 'fz_count_from' ) ) ? (string) $m( 'fz_count_from' ) : '';
-	$announce = $is_date( $m( 'fz_announce' ) ) ? (string) $m( 'fz_announce' ) : '';
+	$end      = fz_is_date( $m( 'fz_end' ) ) ? (string) $m( 'fz_end' ) : '';
+	$count    = fz_is_date( $m( 'fz_count_from' ) ) ? (string) $m( 'fz_count_from' ) : '';
+	$announce = fz_is_date( $m( 'fz_announce' ) ) ? (string) $m( 'fz_announce' ) : '';
 	$first    = $entries ? $entries[0]['date'] : '';
 	$last     = $entries ? $entries[ count( $entries ) - 1 ]['date'] : '';
 	/* Missing days fall back to each other and to the calendar entries, never to "" (which would sort before every date). */
@@ -141,8 +175,8 @@ function fz_special_from_post( $post ) {
 	 * overlap the automatic "X days before" period (the editor preview shows it the same way).
 	 */
 	$top = array();
-	foreach ( fz_json_list( $m( 'fz_top_extra' ) ) as $row ) {
-		if ( empty( $row['from'] ) || empty( $row['to'] ) || ! $is_date( $row['from'] ) || ! $is_date( $row['to'] ) ) {
+	foreach ( fz_json_rows( $m( 'fz_top_extra' ) ) as $row ) {
+		if ( ! isset( $row['from'], $row['to'] ) || ! fz_is_date( $row['from'] ) || ! fz_is_date( $row['to'] ) ) {
 			continue;
 		}
 		$top[] = array( 'from' => (string) $row['from'], 'to' => (string) $row['to'], 'label' => isset( $row['label'] ) ? trim( (string) $row['label'] ) : '' );
@@ -160,10 +194,11 @@ function fz_special_from_post( $post ) {
 		'top'       => $top,
 		'countFrom' => $count,
 		'end'       => $end,
-		'soldOut'   => (bool) $m( 'fz_sold_out' ),
-		'archive'   => (bool) $m( 'fz_archive' ),
+		'soldOut'   => rest_sanitize_boolean( $m( 'fz_sold_out' ) ),
+		'archive'   => rest_sanitize_boolean( $m( 'fz_archive' ) ),
 		'url'       => get_permalink( $post ),
-		'flyers'    => fz_flyers_data( fz_json_list( $m( 'fz_flyers' ) ), $post ),
+		'pid'       => $post->ID,
+		'flyerIds'  => fz_json_ids( $m( 'fz_flyers' ) ), // turned into images only where shown (fz_special_flyers)
 		'entries'   => $entries,
 	);
 }
@@ -176,11 +211,21 @@ function fz_courses_data() {
 	$posts = get_posts( array(
 		'post_type'      => 'fz_course',
 		'post_status'    => 'publish',
-		'posts_per_page' => 100,
+		'posts_per_page' => -1,
+		'no_found_rows'  => true,
 		'orderby'        => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
 	) );
 	$cache = array_map( 'fz_course_from_post', $posts );
 	return $cache;
+}
+
+/** Flyers of one event as image data, for where they are shown (homepage section, event page). */
+function fz_special_flyers( $s ) {
+	if ( ! $s['flyerIds'] ) {
+		return fz_flyers_data( array(), get_post( $s['pid'] ) ); // falls back to the featured image
+	}
+	_prime_post_caches( $s['flyerIds'], false, true );
+	return fz_flyers_data( $s['flyerIds'], get_post( $s['pid'] ) );
 }
 
 function fz_specials_data() {
@@ -195,14 +240,6 @@ function fz_specials_data() {
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
 	) );
-	/* Load every flyer attachment in one query instead of a few per flyer. */
-	$ids = array();
-	foreach ( $posts as $p ) {
-		$ids = array_merge( $ids, array_map( 'intval', fz_json_list( get_post_meta( $p->ID, 'fz_flyers', true ) ) ) );
-	}
-	if ( $ids ) {
-		_prime_post_caches( array_unique( array_filter( $ids ) ), false, true );
-	}
 	$cache = array_map( 'fz_special_from_post', $posts );
 	usort( $cache, function ( $a, $b ) {
 		return strcmp( $a['countFrom'], $b['countFrom'] );
@@ -328,8 +365,9 @@ function fz_next_entry( $today ) {
  * still print German month and weekday names in dates.
  */
 add_filter( 'wp_date', function ( $date ) {
-	if ( 0 === strpos( determine_locale(), 'de' ) && is_textdomain_loaded( 'default' ) ) {
-		return $date; // German language pack installed: WordPress translates by itself.
+	if ( 0 !== strpos( determine_locale(), 'de' ) || is_textdomain_loaded( 'default' ) ) {
+		/* Not German (e.g. an admin who set their profile to English), or the German pack is installed. */
+		return $date;
 	}
 	static $map = null;
 	if ( null === $map ) {
