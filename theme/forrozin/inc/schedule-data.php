@@ -78,7 +78,7 @@ function fz_course_from_post( $post ) {
 	} );
 	$place = (string) $m( 'fz_place' );
 	$room  = (string) $m( 'fz_room' );
-	$ext   = (string) $m( 'fz_ext_url' );
+	$ext   = esc_url_raw( (string) $m( 'fz_ext_url' ), array( 'http', 'https' ) ); // no javascript: links
 	return array(
 		'id'      => $post->post_name,
 		'day'     => (string) $m( 'fz_weekday' ),
@@ -107,7 +107,7 @@ function fz_special_from_post( $post ) {
 	$entries = array();
 	$place   = (string) $m( 'fz_place' );
 	foreach ( fz_json_list( $m( 'fz_entries' ) ) as $row ) {
-		if ( empty( $row['date'] ) ) {
+		if ( empty( $row['date'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $row['date'] ) ) {
 			continue;
 		}
 		$entries[] = array(
@@ -234,7 +234,8 @@ function fz_flyers_data( $ids, $post = null ) {
 }
 
 /** Every dated entry (course sessions and event entries), sorted by date and time. */
-function fz_all_entries() {
+function fz_all_entries( $today = null ) {
+	$today = $today ? $today : fz_today();
 	$out = array();
 	foreach ( fz_courses_data() as $c ) {
 		if ( ! empty( $c['ext'] ) ) {
@@ -256,6 +257,9 @@ function fz_all_entries() {
 		}
 	}
 	foreach ( fz_specials_data() as $s ) {
+		if ( $s['announce'] > $today ) {
+			continue; // not announced yet: keep its dates out of the agenda and "Als Nächstes"
+		}
 		foreach ( $s['entries'] as $e ) {
 			$out[] = array_merge( $e, array(
 				'sort'   => str_replace( 'ab ', '', $e['time'] ),
@@ -275,7 +279,7 @@ function fz_all_entries() {
 
 /** The next entry that actually takes place. */
 function fz_next_entry( $today ) {
-	foreach ( fz_all_entries() as $e ) {
+	foreach ( fz_all_entries( $today ) as $e ) {
 		if ( $e['date'] >= $today && '' === $e['cancel'] ) {
 			return $e;
 		}
@@ -288,8 +292,8 @@ function fz_next_entry( $today ) {
  * still print German month and weekday names in dates.
  */
 add_filter( 'wp_date', function ( $date ) {
-	if ( 0 === strpos( determine_locale(), 'de' ) ) {
-		return $date;
+	if ( 0 === strpos( determine_locale(), 'de' ) && is_textdomain_loaded( 'default' ) ) {
+		return $date; // German language pack installed: WordPress translates by itself.
 	}
 	static $map = null;
 	if ( null === $map ) {

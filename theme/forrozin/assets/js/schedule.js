@@ -48,19 +48,22 @@
 			if ( filter === 'new' ) return lv === '1' || lv === '2';
 			return lv === '3' || lv === '4' || lv === '5' || lv === 'gaf';
 		},
-		entries( data ) {
+		/* Only http(s) links, site paths and in-page anchors; anything else (e.g. javascript:) becomes "#". */
+		safeUrl: ( u ) => ( /^(https?:\/\/|\/|#)/i.test( String( u || '' ) ) ? String( u ) : '#' ),
+		entries( data, today ) {
 			const out = [];
 			data.courses.filter( ( c ) => ! c.ext ).forEach( ( c ) => c.dates.forEach( ( x ) => out.push( {
 				date: x.date, time: c.start + '–' + c.end, sort: c.start, name: c.name, who: c.who, place: c.place, lv: c.lv,
 				cancel: x.cancel || '', swap: x.swap || '', theme: x.theme || '',
 			} ) ) );
-			data.specials.forEach( ( s ) => s.entries.forEach( ( e ) => out.push( Object.assign( {
-				lv: 'special', sort: String( e.time ).replace( 'ab ', '' ), href: '#' + s.id, kind: s.style, cancel: '', swap: '', theme: '',
+			/* An event's dates count only from its announcement date ("Ankündigen ab"). */
+			data.specials.filter( ( s ) => ! today || s.announce <= today ).forEach( ( s ) => s.entries.forEach( ( e ) => out.push( Object.assign( {
+				lv: 'special', sort: String( e.time ).replace( 'ab ', '' ), href: '#' + s.id, url: s.url, kind: s.style, cancel: '', swap: '', theme: '',
 			}, e ) ) ) );
 			return out.sort( ( a, b ) => ( a.date + a.sort < b.date + b.sort ? -1 : a.date + a.sort > b.date + b.sort ? 1 : 0 ) );
 		},
 		next( data, today ) {
-			return core.entries( data ).find( ( e ) => e.date >= today && ! e.cancel ) || null;
+			return core.entries( data, today ).find( ( e ) => e.date >= today && ! e.cancel ) || null;
 		},
 		nextUpText( data, today ) {
 			const n = core.next( data, today );
@@ -167,7 +170,7 @@
 		const box = $( '[data-fz="agenda"]' );
 		if ( ! box ) return;
 		const today = state.today;
-		const list = core.entries( data ).filter( ( e ) => e.date >= today && core.matches( e.lv, state.filter ) );
+		const list = core.entries( data, today ).filter( ( e ) => e.date >= today && core.matches( e.lv, state.filter ) );
 		const groups = [], by = {};
 		list.forEach( ( e ) => { if ( ! by[ e.date ] ) { by[ e.date ] = []; groups.push( e.date ); } by[ e.date ].push( e ); } );
 		const shown = state.showAll ? groups : groups.slice( 0, 5 );
@@ -175,13 +178,15 @@
 			const items = by[ date ], r = core.rel( date, today );
 			const isFest = items.some( ( e ) => e.kind === 'festival' ), isFeier = items.some( ( e ) => e.kind === 'feier' );
 			return '<article class="aday' + ( date === today ? ' is-today' : '' ) + ( isFest ? ' is-fest' : '' ) + ( isFeier ? ' is-special' : '' ) + '">' +
-				'<div class="adate"><span class="wd">' + WDL[ parse( date ).getDay() ] + '</span><span class="dm">' + dm( date ) + '</span>' + ( r ? '<span class="rel">' + r + '</span>' : '' ) + '</div>' +
+				'<div class="adate"><span class="wd">' + WDL[ parse( date ).getDay() ] + '</span><span class="dm">' + esc( dm( date ) ) + '</span>' + ( r ? '<span class="rel">' + r + '</span>' : '' ) + '</div>' +
 				'<ul class="aitems">' + items.map( ( e ) => {
 					const sub = e.cancel ? 'Fällt aus: ' + esc( e.cancel ) : e.swap ? esc( e.swap ) : esc( e.place ) + ( e.who ? ' · ' + esc( e.who ) : '' );
 					const what = '<b>' + esc( e.name ) + '</b>' + ( e.theme ? '<span class="theme">Thema: ' + esc( e.theme ) + '</span>' : '' ) + '<span class="sub">' + sub + '</span>';
 					const tag = e.cancel ? '<span class="chip off">entfällt</span>' : e.swap ? '<span class="chip fest">Workshop</span>' : chip( e.lv );
+					/* Link to the event's section if this page has it (homepage), otherwise to the event page. */
+					const href = e.href ? ( document.getElementById( e.href.slice( 1 ) ) ? e.href : core.safeUrl( e.url ) ) : '';
 					return '<li class="aitem' + ( e.cancel ? ' cancel' : '' ) + '"><time>' + esc( e.time ) + '</time>' +
-						( e.href ? '<a class="what" href="' + esc( e.href ) + '">' + what + '</a>' : '<div class="what">' + what + '</div>' ) + tag + '</li>';
+						( href ? '<a class="what" href="' + esc( href ) + '">' + what + '</a>' : '<div class="what">' + what + '</div>' ) + tag + '</li>';
 				} ).join( '' ) + '</ul></article>';
 		} ).join( '' ) || '<p class="empty">Gerade stehen keine Termine im Kalender. Die nächste Kursreihe wird bald angekündigt, auf Telegram zuerst.</p>';
 		const extBox = $( '[data-fz="ext"]' );
@@ -190,7 +195,7 @@
 				const t = core.extText( g, today );
 				return '<p class="ext-line"><span class="ext-tag">' + esc( g.label ) + '</span><span class="ext-body"><b>' + esc( t.title ) + '</b> ' + esc( t.times ) +
 					'<span class="sub">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + '</span></span>' +
-					'<a class="ext-link" href="' + esc( g.url ) + '">Zur Anmeldung</a></p>';
+					'<a class="ext-link" href="' + esc( core.safeUrl( g.url ) ) + '">Zur Anmeldung</a></p>';
 			} ).join( '' );
 		}
 		const more = $( '[data-fz="more"]' );
@@ -231,7 +236,7 @@
 				const t = core.extText( g, today );
 				return '<article class="day ext"><div class="day-head"><h3>' + esc( dayNames[ g.day ] || '' ) + ' · ' + esc( g.label ) + '</h3><span class="venue">' + esc( g.place ) + '</span></div>' +
 					'<ul class="ext-slots">' + g.items.map( ( i ) => '<li><time>' + esc( i.time ) + '–' + esc( i.end ) + '</time> <b>' + esc( i.name ) + '</b>' + ( i.who ? ' <span>' + esc( i.who ) + '</span>' : '' ) + '</li>' ).join( '' ) + '</ul>' +
-					'<p class="ext-foot">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + ' · <a href="' + esc( g.url ) + '">Zur Anmeldung</a></p></article>';
+					'<p class="ext-foot">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + ' · <a href="' + esc( core.safeUrl( g.url ) ) + '">Zur Anmeldung</a></p></article>';
 			} ).join( '' );
 		applyDim();
 	}

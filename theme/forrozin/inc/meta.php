@@ -31,9 +31,12 @@ add_action( 'init', function () {
 	);
 	foreach ( $course as $key => $def ) {
 		register_post_meta( 'fz_course', $key, array(
-			'type'          => $def[0],
-			'single'        => true,
-			'default'       => $def[1],
+			'type'              => $def[0],
+			'single'            => true,
+			'default'           => $def[1],
+			'sanitize_callback' => 'fz_ext_url' === $key ? function ( $v ) {
+				return esc_url_raw( (string) $v, array( 'http', 'https' ) );
+			} : null,
 			'show_in_rest'  => true,
 			'auth_callback' => $auth,
 		) );

@@ -26,8 +26,10 @@ add_action( 'init', function () {
 		'show_in_rest'  => true,
 		'menu_position' => 5,
 		'menu_icon'     => 'dashicons-calendar-alt',
-		'supports'      => array( 'title', 'custom-fields', 'page-attributes' ),
-		'template'      => array(),
+		/* 'editor' is needed for the block editor (and with it the sidebar panel in editor-panel.js). */
+		'supports'      => array( 'title', 'editor', 'custom-fields', 'page-attributes' ),
+		'template'      => array( array( 'core/paragraph', array( 'placeholder' => 'Hier musst du nichts schreiben: Uhrzeit, Ort und alle Termine stehen rechts in der Seitenleiste.' ) ) ),
+		'template_lock' => 'all',
 	) );
 
 	register_post_type( 'fz_event', array(
@@ -51,6 +53,17 @@ add_action( 'init', function () {
 		'supports'      => array( 'title', 'editor', 'excerpt', 'custom-fields', 'thumbnail' ),
 	) );
 } );
+
+/* After the theme is switched on, rebuild the permalinks once so /events/… works without re-saving the settings. */
+add_action( 'after_switch_theme', function () {
+	update_option( 'fz_flush_rewrite', 1 );
+} );
+add_action( 'init', function () {
+	if ( get_option( 'fz_flush_rewrite' ) ) {
+		flush_rewrite_rules();
+		delete_option( 'fz_flush_rewrite' );
+	}
+}, 99 );
 
 /** Admin list columns so volunteers see the important dates without opening each entry. */
 add_filter( 'manage_fz_course_posts_columns', function ( $cols ) {

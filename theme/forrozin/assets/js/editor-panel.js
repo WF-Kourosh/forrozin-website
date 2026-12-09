@@ -103,7 +103,7 @@
 					newRow: ( last ) => ( { date: plusWeek( last ), status: 'ok' } ),
 					warn: ( row ) => {
 						// Catches the kind of mistake found on the old site (a Thursday course dated on a Tuesday).
-						if ( ! /^d{4}-d{2}-d{2}$/.test( row.date || '' ) || ! meta.fz_weekday ) return null;
+						if ( ! /^\d{4}-\d{2}-\d{2}$/.test( row.date || '' ) || ! meta.fz_weekday ) return null;
 						const p = row.date.split( '-' ).map( Number );
 						const day = [ 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ][ new Date( p[ 0 ], p[ 1 ] - 1, p[ 2 ] ).getDay() ];
 						if ( day === meta.fz_weekday ) return null;

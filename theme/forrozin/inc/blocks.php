@@ -129,7 +129,7 @@ function fz_render_event_section( $s, $hidden, $today ) {
 /** Server-side first state of the agenda (schedule.js replaces it with the interactive version). */
 function fz_render_agenda_fallback( $today, $max_days = 5 ) {
 	$groups = array();
-	foreach ( fz_all_entries() as $e ) {
+	foreach ( fz_all_entries( $today ) as $e ) {
 		if ( $e['date'] < $today ) {
 			continue;
 		}

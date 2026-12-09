@@ -20,6 +20,16 @@ add_filter( 'wp_robots', function ( $robots ) {
 	return $robots;
 } );
 
+/*
+ * The showcase is built without the German language pack (its download is unreliable in the local
+ * build), and WordPress refuses to set a language that is not installed (and reads the setting
+ * before the theme loads). Declare German anyway, so pages say lang="de-DE" and screen readers read
+ * them as German. The real site has the pack installed and does not need this.
+ */
+add_filter( 'pre_determine_locale', function ( $locale ) {
+	return fz_demo_mode() ? 'de_DE' : $locale;
+} );
+
 add_filter( 'body_class', function ( $classes ) {
 	if ( fz_demo_mode() ) {
 		$classes[] = 'fz-demo';

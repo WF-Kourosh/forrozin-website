@@ -109,3 +109,18 @@ test('Unisport: one compact line, never in the agenda or the "next" line', () =>
   assert.deepEqual({ ...core.extText(g, t) }, { title: 'Mittwochs außerdem: Forró beim Unisport', times: '17:30 Mittelstufe · 19:00 Anfänger:innen', when: 'nächster Termin Mi 16.12., bis 10.02.' });
   assert.equal(core.extText(core.ext(data, '2027-03-01')[0], '2027-03-01').when, 'neue Kurse zum Semesterstart');
 });
+
+test('events stay out of the agenda until their announcement date', () => {
+  const names = (t) => [...core.entries(data, t)].filter((e) => e.date >= t).map((e) => e.name);
+  assert.equal(names('2026-11-22').includes('Freies Tanzen & Weihnachtsfeier'), false); // announced 04.12.
+  assert.equal(names('2026-12-04').includes('Freies Tanzen & Weihnachtsfeier'), true);
+});
+
+test('links: only http(s), site paths and anchors pass', () => {
+  assert.equal(core.safeUrl('https://www.hochschulsport-freiburg.de/x'), 'https://www.hochschulsport-freiburg.de/x');
+  assert.equal(core.safeUrl('/events/festival-2026/'), '/events/festival-2026/');
+  assert.equal(core.safeUrl('#festival'), '#festival');
+  assert.equal(core.safeUrl('javascript:alert(1)'), '#');
+  assert.equal(core.safeUrl(' JavaScript:alert(1)'), '#');
+  assert.equal(core.safeUrl('data:text/html,x'), '#');
+});
