@@ -3,7 +3,22 @@
 	const el = wp.element.createElement;
 	const Fragment = wp.element.Fragment;
 	const { useSelect, useDispatch } = wp.data;
-	const Panel = ( wp.editor && wp.editor.PluginDocumentSettingPanel ) || wp.editPost.PluginDocumentSettingPanel;
+	const BasePanel = ( wp.editor && wp.editor.PluginDocumentSettingPanel ) || wp.editPost.PluginDocumentSettingPanel;
+	const panelStore = wp.data.select( 'core/editor' ).isEditorPanelOpened ? 'core/editor' : 'core/edit-post';
+
+	/*
+	 * WordPress ignores initialOpen on these sidebar panels and starts them closed, so volunteers had to
+	 * click "Termine" to see the dates. Open the marked ones each time the editor loads.
+	 */
+	function Panel( props ) {
+		wp.element.useEffect( () => {
+			const id = 'forrozin-panels/' + props.name;
+			if ( props.initialOpen && ! wp.data.select( panelStore ).isEditorPanelOpened( id ) ) {
+				wp.data.dispatch( panelStore ).toggleEditorPanelOpened( id );
+			}
+		}, [] );
+		return el( BasePanel, props );
+	}
 	const C = wp.components;
 
 	function useMeta() {
@@ -254,6 +269,14 @@
 	wp.plugins.registerPlugin( 'forrozin-panels', {
 		render() {
 			const type = useSelect( ( s ) => s( 'core/editor' ).getCurrentPostType(), [] );
+			const ours = type === 'fz_course' || type === 'fz_event';
+			/* The whole form lives in the sidebar: open it, even if it was closed last time. */
+			wp.element.useEffect( () => {
+				const ep = wp.data.dispatch( 'core/edit-post' );
+				if ( ours && ep && ep.openGeneralSidebar ) {
+					ep.openGeneralSidebar( 'edit-post/document' );
+				}
+			}, [ ours ] );
 			if ( type === 'fz_course' ) {
 				return el( CoursePanel );
 			}
