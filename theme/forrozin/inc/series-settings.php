@@ -13,7 +13,7 @@ add_action( 'admin_menu', function () {
 		'edit.php?post_type=fz_course',
 		'Kursreihe & Flyer',
 		'Kursreihe & Flyer',
-		'edit_posts',
+		'edit_others_posts', // Editors and up: this changes the homepage, not just one's own post
 		'fz-series',
 		'fz_series_page'
 	);
@@ -26,7 +26,7 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 } );
 
 add_action( 'admin_post_fz_series_save', function () {
-	if ( ! current_user_can( 'edit_posts' ) ) {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
 		wp_die( 'Keine Berechtigung.' );
 	}
 	check_admin_referer( 'fz_series_save' );
@@ -85,6 +85,15 @@ function fz_series_page() {
 		document.getElementById( 'fz-series-pick' ).addEventListener( 'click', function () {
 			if ( ! frame ) {
 				frame = wp.media( { title: 'Flyer der Kursreihe', button: { text: 'Übernehmen' }, library: { type: 'image' }, multiple: true } );
+				/* Start with the saved flyers selected, so adding one does not drop the others. */
+				frame.on( 'open', function () {
+					const selection = frame.state().get( 'selection' );
+					selection.reset( input.value.split( ',' ).filter( Boolean ).map( function ( id ) {
+						const a = wp.media.attachment( id );
+						a.fetch();
+						return a;
+					} ) );
+				} );
 				frame.on( 'select', function () {
 					const items = frame.state().get( 'selection' ).toJSON();
 					input.value = items.map( ( m ) => m.id ).join( ',' );

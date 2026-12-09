@@ -66,7 +66,7 @@ function fz_render_flyers( $flyers, $class = '' ) {
 	foreach ( $flyers as $f ) {
 		$html .= '<figure class="flyer"><a class="flyer-img" href="' . esc_url( $f['full'] ) . '" data-fz-flyer data-download="' . esc_attr( $f['file'] ) . '">'
 			. '<img src="' . esc_url( $f['thumb'] ) . '" alt="' . esc_attr( $f['alt'] ) . '" width="' . (int) $f['w'] . '" height="' . (int) $f['h'] . '" loading="lazy" decoding="async"></a>'
-			. '<figcaption><a href="' . esc_url( $f['full'] ) . '" download="' . esc_attr( $f['file'] ) . '">Flyer herunterladen</a></figcaption></figure>';
+			. '<figcaption><a href="' . esc_url( $f['full'] ) . '" download="' . esc_attr( $f['file'] ) . '" aria-label="' . esc_attr( 'Flyer herunterladen: ' . $f['alt'] ) . '">Flyer herunterladen</a></figcaption></figure>';
 	}
 	return $html . '</div>';
 }
@@ -76,22 +76,42 @@ function fz_series_flyers() {
 	return fz_flyers_data( fz_json_list( get_option( 'fz_series_flyers', '[]' ) ) );
 }
 
+/** Event post by slug. One query for all events, not one per section. */
 function fz_event_post( $slug ) {
-	$p = get_posts( array( 'post_type' => 'fz_event', 'name' => $slug, 'posts_per_page' => 1, 'post_status' => 'publish' ) );
-	return $p ? $p[0] : null;
+	static $map = null;
+	if ( null === $map ) {
+		$map = array();
+		foreach ( get_posts( array( 'post_type' => 'fz_event', 'post_status' => 'publish', 'posts_per_page' => -1, 'no_found_rows' => true ) ) as $p ) {
+			$map[ $p->post_name ] = $p;
+		}
+	}
+	return isset( $map[ $slug ] ) ? $map[ $slug ] : null;
 }
 
 /**
- * The event's text for its homepage section: everything except groups marked "event-details"
- * (travel details, directions), which only belong on the event's own page.
+ * The event's text for its homepage section, rendered like on the event's own page (the event is
+ * the current post, shortcodes and image markup work), but without top-level groups marked
+ * "event-details" (travel details, directions), which only belong on the event page.
  */
-function fz_section_content( $content ) {
-	$html = '';
-	foreach ( parse_blocks( $content ) as $b ) {
+function fz_section_content( $event ) {
+	static $depth = 0;
+	if ( $depth > 0 ) {
+		return ''; // an events block inside an event's text would otherwise render itself forever
+	}
+	$keep = array_filter( parse_blocks( $event->post_content ), function ( $b ) {
 		$class = isset( $b['attrs']['className'] ) ? (string) $b['attrs']['className'] : '';
-		if ( ! preg_match( '/(^|\s)event-details(\s|$)/', $class ) ) {
-			$html .= render_block( $b );
-		}
+		return ! preg_match( '/(^|\s)event-details(\s|$)/', $class );
+	} );
+	global $post;
+	$before = $post;
+	$post   = $event; // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- restored below.
+	setup_postdata( $event );
+	$depth++;
+	$html = apply_filters( 'the_content', serialize_blocks( $keep ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- core filter.
+	$depth--;
+	$post = $before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+	if ( $before ) {
+		setup_postdata( $before );
 	}
 	return $html;
 }
@@ -103,7 +123,7 @@ function fz_render_event_section( $s, $hidden, $today ) {
 		return '';
 	}
 	$eyebrow = get_post_meta( $post->ID, 'fz_eyebrow', true );
-	$ticket  = get_post_meta( $post->ID, 'fz_ticket_url', true );
+	$ticket  = esc_url_raw( (string) get_post_meta( $post->ID, 'fz_ticket_url', true ), array( 'http', 'https' ) );
 	$label   = get_post_meta( $post->ID, 'fz_ticket_label', true );
 	$pill    = fz_status_text( $s, $today, 'section' );
 	$flyers  = fz_render_flyers( array_slice( $s['flyers'], 0, 2 ) );
@@ -126,7 +146,7 @@ function fz_render_event_section( $s, $hidden, $today ) {
 				<span class="status-pill" data-fz-pill="<?php echo esc_attr( $s['id'] ); ?>"><?php echo esc_html( $pill ); ?></span>
 			</div>
 			<div class="fz-event-grid<?php echo $flyers ? ' has-flyers' : ''; ?>">
-				<div class="fz-event-body"><?php echo fz_section_content( $post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
+				<div class="fz-event-body"><?php echo fz_section_content( $post ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
 				<?php echo $flyers; // phpcs:ignore -- escaped in fz_render_flyers(). ?>
 			</div>
 			<div class="fest-foot">
@@ -159,7 +179,7 @@ function fz_render_agenda_fallback( $today, $max_days = 5 ) {
 		$ts    = strtotime( $date . ' 12:00:00' );
 		$html .= '<article class="aday"><div class="adate"><span class="wd">' . esc_html( $weekdays[ (int) gmdate( 'w', $ts ) ] ) . '</span><span class="dm">' . esc_html( gmdate( 'd.m.', $ts ) ) . '</span></div><ul class="aitems">';
 		foreach ( $items as $e ) {
-			$sub   = $e['cancel'] ? 'Fällt aus: ' . $e['cancel'] : ( $e['swap'] ? $e['swap'] : $e['place'] . ' · ' . $e['who'] );
+			$sub   = $e['cancel'] ? 'Fällt aus: ' . $e['cancel'] : ( $e['swap'] ? $e['swap'] . ' · ' . $e['place'] : $e['place'] . ' · ' . $e['who'] );
 			$html .= '<li class="aitem' . ( $e['cancel'] ? ' cancel' : '' ) . '"><time>' . esc_html( $e['time'] ) . '</time><div class="what"><b>' . esc_html( $e['name'] ) . '</b><span class="sub">' . esc_html( $sub ) . '</span></div><span class="chip lv">' . esc_html( $e['cancel'] ? 'entfällt' : ( 'special' === $e['lv'] ? 'Für alle' : fz_level_label( $e['lv'] ) ) ) . '</span></li>';
 		}
 		$html .= '</ul></article>';

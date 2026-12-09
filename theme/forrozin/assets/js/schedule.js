@@ -17,6 +17,14 @@
 
 	const core = {
 		WD, WDL, parse, dm, iso,
+		/* Today in Freiburg: the courses happen there, whatever the visitor's own time zone. */
+		berlinToday( now ) {
+			try {
+				return new Intl.DateTimeFormat( 'en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' } ).format( now || new Date() );
+			} catch ( e ) {
+				return iso( now || new Date() );
+			}
+		},
 		rel( date, today ) {
 			const n = daysBetween( today, date );
 			if ( n === 0 ) return 'Heute';
@@ -24,10 +32,10 @@
 			if ( n > 1 && n < 7 ) return 'In ' + n + ' Tagen';
 			return '';
 		},
-		visible: ( s, today ) => s.announce <= today && today <= s.end,
+		visible: ( s, today ) => !! s.end && s.announce <= today && today <= s.end,
 		/* The top period containing today (from "X Tage vorher" or an extra period), or null. */
 		topRange: ( s, today ) => ( s.top || [] ).find( ( r ) => r.from <= today && today <= r.to ) || null,
-		promoted: ( s, today ) => s.announce <= today && today <= s.end && !! core.topRange( s, today ),
+		promoted: ( s, today ) => core.visible( s, today ) && !! core.topRange( s, today ),
 		/* Status text: a labelled top period ("Ticketverkauf läuft") wins over the countdown. */
 		status( s, today, where ) {
 			const r = core.topRange( s, today );
@@ -85,13 +93,13 @@
 			return out;
 		},
 		seriesOver( data, today ) {
-			return ! data.courses.some( ( c ) => ! c.ext && c.lv !== 'all' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
+			return ! data.courses.some( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
 		},
 		/* External courses (e.g. Unisport), grouped by sign-up link: one compact line each. */
 		ext( data, today ) {
 			const groups = [];
 			data.courses.filter( ( c ) => c.ext ).forEach( ( c ) => {
-				let g = groups.find( ( x ) => x.url === c.ext.url );
+				let g = groups.find( ( x ) => x.url === c.ext.url && x.day === c.day );
 				if ( ! g ) groups.push( g = { label: c.ext.label, url: c.ext.url, note: c.ext.note, day: c.day, place: c.place, items: [], next: null, last: null } );
 				const name = c.ext.label && c.name.indexOf( c.ext.label + ' ' ) === 0 ? c.name.slice( c.ext.label.length + 1 ) : c.name;
 				g.items.push( { time: c.start, end: c.end, name, who: c.who } );
@@ -137,6 +145,7 @@
 			dlg = document.createElement( 'dialog' );
 			dlg.id = 'fz-flyer-dialog';
 			dlg.className = 'flyer-dialog';
+			dlg.setAttribute( 'aria-label', 'Flyer' );
 			dlg.innerHTML = '<img alt=""><div class="flyer-dialog-bar"><a class="btn btn-ink" download>Flyer herunterladen</a><button type="button" class="btn">Schließen</button></div>';
 			dlg.querySelector( 'button' ).addEventListener( 'click', () => dlg.close() );
 			dlg.addEventListener( 'click', ( e ) => { if ( e.target === dlg ) dlg.close(); } );
@@ -156,7 +165,7 @@
 	let data;
 	try { data = JSON.parse( dataEl.textContent ); } catch ( e ) { return; }
 
-	const realToday = iso( new Date() );
+	const realToday = core.berlinToday();
 	const state = { today: realToday, filter: 'all', showAll: false };
 	const $ = ( sel, ctx ) => ( ctx || document ).querySelector( sel );
 	const $$ = ( sel, ctx ) => Array.from( ( ctx || document ).querySelectorAll( sel ) );
@@ -180,11 +189,12 @@
 			return '<article class="aday' + ( date === today ? ' is-today' : '' ) + ( isFest ? ' is-fest' : '' ) + ( isFeier ? ' is-special' : '' ) + '">' +
 				'<div class="adate"><span class="wd">' + WDL[ parse( date ).getDay() ] + '</span><span class="dm">' + esc( dm( date ) ) + '</span>' + ( r ? '<span class="rel">' + r + '</span>' : '' ) + '</div>' +
 				'<ul class="aitems">' + items.map( ( e ) => {
-					const sub = e.cancel ? 'Fällt aus: ' + esc( e.cancel ) : e.swap ? esc( e.swap ) : esc( e.place ) + ( e.who ? ' · ' + esc( e.who ) : '' );
+					const sub = e.cancel ? 'Fällt aus: ' + esc( e.cancel ) : e.swap ? esc( e.swap ) + ( e.place ? ' · ' + esc( e.place ) : '' ) : esc( e.place ) + ( e.who ? ' · ' + esc( e.who ) : '' );
 					const what = '<b>' + esc( e.name ) + '</b>' + ( e.theme ? '<span class="theme">Thema: ' + esc( e.theme ) + '</span>' : '' ) + '<span class="sub">' + sub + '</span>';
-					const tag = e.cancel ? '<span class="chip off">entfällt</span>' : e.swap ? '<span class="chip fest">Workshop</span>' : chip( e.lv );
+					const tag = e.cancel ? '<span class="chip off">entfällt</span>' : e.swap ? '<span class="chip fest">geändert</span>' : chip( e.lv );
 					/* Link to the event's section if this page has it (homepage), otherwise to the event page. */
-					const href = e.href ? ( document.getElementById( e.href.slice( 1 ) ) ? e.href : core.safeUrl( e.url ) ) : '';
+					const sec = e.href ? document.getElementById( e.href.slice( 1 ) ) : null;
+					const href = e.href ? ( sec && ! sec.hidden ? e.href : core.safeUrl( e.url ) ) : '';
 					return '<li class="aitem' + ( e.cancel ? ' cancel' : '' ) + '"><time>' + esc( e.time ) + '</time>' +
 						( href ? '<a class="what" href="' + esc( href ) + '">' + what + '</a>' : '<div class="what">' + what + '</div>' ) + tag + '</li>';
 				} ).join( '' ) + '</ul></article>';
@@ -214,7 +224,7 @@
 		const order = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ].filter( ( d ) => data.courses.some( ( c ) => c.day === d && ! c.ext ) );
 		box.innerHTML = order.map( ( day ) => {
 			const courses = data.courses.filter( ( c ) => c.day === day && ! c.ext );
-			const venue = courses[ 0 ] ? courses[ 0 ].venue : '';
+			const venue = courses.length && courses.every( ( c ) => c.venue === courses[ 0 ].venue ) ? courses[ 0 ].venue : '';
 			return '<article class="day"><div class="day-head"><h3>' + dayNames[ day ] + '</h3><span class="venue">' + esc( venue ) + '</span></div><ul class="slots">' +
 				courses.map( ( c ) => {
 					let nextIdx = -1;
@@ -222,12 +232,12 @@
 					const strip = '<ul class="dates" aria-label="Termine">' + c.dates.map( ( x, i ) => {
 						let cls = x.date < today ? 'past' : x.cancel ? 'cancel' : x.swap ? 'swap' : ( i === nextIdx ? 'next' : '' );
 						if ( x.flag ) cls += ' flag';
-						const sub = x.cancel ? 'entfällt' : x.swap ? 'Workshop' : ( x.theme || ( i === nextIdx ? ( x.date === today ? 'heute' : 'als Nächstes' ) : '' ) );
+						const sub = x.cancel ? 'entfällt' : x.swap ? 'geändert' : ( x.theme || ( i === nextIdx ? ( x.date === today ? 'heute' : 'als Nächstes' ) : '' ) );
 						return '<li class="' + cls.trim() + '"' + ( x.flag ? ' title="Datum bitte prüfen"' : '' ) + '>' + dm( x.date ) + ( sub ? '<small>' + esc( sub ) + '</small>' : '' ) + '</li>';
 					} ).join( '' ) + '</ul>';
 					const series = c.lv !== 'all' && c.lv !== 'gaf';
 					const prog = series ? core.progress( c, today ) : { text: '', open: false };
-					const room = c.place.indexOf( ' · ' ) > -1 ? c.place.split( ' · ' ).slice( 1 ).join( ' · ' ) : c.place;
+					const room = venue && c.place.indexOf( ' · ' ) > -1 ? c.place.split( ' · ' ).slice( 1 ).join( ' · ' ) : c.place;
 					return '<li class="slot' + ( c.starter && prog.open ? ' start' : '' ) + '" data-lv="' + esc( c.lv ) + '">' +
 						'<div class="slot-top"><time>' + esc( c.start ) + '–' + esc( c.end ) + '</time><div class="what"><b>' + esc( c.name ) + '</b><span>' + esc( room ) + ( c.who ? ' · ' + esc( c.who ) : '' ) + '</span></div>' + chip( c.lv ) + '</div>' +
 						strip + ( prog.text ? '<p class="progress">' + esc( prog.text ) + '</p>' : '' ) + '</li>';
@@ -255,15 +265,15 @@
 			if ( target && sec.parentNode !== target ) target.appendChild( sec );
 		} );
 		data.specials.forEach( ( s ) => {
-			const pill = $( '[data-fz-pill="' + s.id + '"]' );
-			if ( pill ) pill.textContent = core.status( s, state.today, 'section' );
+			$$( '[data-fz-pill="' + s.id + '"]' ).forEach( ( pill ) => { pill.textContent = core.status( s, state.today, 'section' ); } );
 		} );
 		/* Programme columns carry a class like "fz-day-2026-11-26" (set in the editor under "Erweitert"). */
 		$$( '[class*="fz-day-"]' ).forEach( ( d ) => {
 			const m = d.className.match( /fz-day-(\d{4}-\d{2}-\d{2})/ );
 			d.classList.toggle( 'is-today', !! m && m[ 1 ] === state.today );
 		} );
-		$$( '[data-fz-end]' ).forEach( ( li ) => { li.hidden = li.getAttribute( 'data-fz-end' ) >= state.today; } );
+		$$( '[data-fz-until]' ).forEach( ( el ) => { el.hidden = el.getAttribute( 'data-fz-until' ) < state.today; } ); // e.g. ticket buttons
+		$$( '[data-fz-end]' ).forEach( ( li ) => { const end = li.getAttribute( 'data-fz-end' ); li.hidden = ! end || end >= state.today; } );
 	}
 
 	function renderHero() {

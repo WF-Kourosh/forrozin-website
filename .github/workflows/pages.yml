@@ -17,7 +17,7 @@ env:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false # let a running deploy finish; the next run follows it
 
 jobs:
   build:

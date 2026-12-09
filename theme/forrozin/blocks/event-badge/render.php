@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $today = fz_today();
-$live  = array_values( array_filter( fz_specials_data(), function ( $s ) use ( $today ) {
+$live  = array_values( array_filter( fz_public_specials( $today, false ), function ( $s ) use ( $today ) {
 	return fz_visible( $s, $today );
 } ) );
 usort( $live, function ( $a, $b ) use ( $today ) {

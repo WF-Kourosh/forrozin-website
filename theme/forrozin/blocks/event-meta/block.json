@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/event-meta",
+  "title": "Event: Status, Datum und Tickets",
+  "category": "widgets",
+  "icon": "tickets-alt",
+  "description": "Zeigt auf der Event-Seite den Status (z. B. Ticketverkauf läuft), wann und wo, und den Ticket-Button.",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "usesContext": [ "postId", "postType" ],
+  "supports": { "html": false },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

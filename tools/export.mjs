@@ -51,7 +51,11 @@ async function startWordPress() {
     child.kill();
     throw new Error('WordPress did not start within 4 minutes.\n' + out.slice(-3000));
   }
-  if (/Fehler bei|Fatal error/.test(out)) log('warning from seed:\n' + out.slice(-1500));
+  // A seed that failed must stop the build, not ship a half-empty showcase.
+  if (/Fehler bei|Fatal error|Parse error|Uncaught |Flyer [^\n]*: /.test(out)) {
+    child.kill();
+    throw new Error('the demo content (seed) reported an error:\n' + out.slice(-3000));
+  }
   log('WordPress is up');
   return child;
 }
@@ -142,6 +146,8 @@ async function crawl() {
       continue;
     }
     const html = await res.text();
+    const php = html.match(/(Fatal error|Parse error|Warning|Notice|Deprecated)<\/b>:|There has been a critical error/);
+    if (php) errors.push(`PHP problem on ${path}: ${php[0]}`);
     for (const u of findUrls(html, ORIGIN + path)) enqueue(u, path);
     const out = filePathFor(path, true);
     await mkdir(dirname(out), { recursive: true });
@@ -204,6 +210,27 @@ async function leftovers(dir, hits = []) {
   return hits;
 }
 
+/* ---------- sanity: is this really the showcase, with content? ---------- */
+const MUST_HAVE = ['/', '/kurse/', '/neuigkeiten/', '/ueber-uns/', '/events/festival-2026/', '/events/weihnachtsfeier-2026/'];
+
+async function sanity(pages) {
+  const problems = [];
+  for (const p of MUST_HAVE) if (!pages.has(p)) problems.push('page missing: ' + p);
+  let home = '';
+  try { home = await readFile(join(DIST, 'index.html'), 'utf8'); } catch { return problems.concat('index.html was not written'); }
+  if (!home.includes('/themes/forrozin/')) problems.push('homepage does not use the forrozin theme');
+  const m = home.match(/<script id="fz-data"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) return problems.concat('homepage has no #fz-data');
+  try {
+    const d = JSON.parse(m[1]);
+    if (!d.courses || d.courses.length < 3) problems.push('homepage data has ' + (d.courses || []).length + ' courses');
+    if (!d.specials || d.specials.length < 2) problems.push('homepage data has ' + (d.specials || []).length + ' events');
+  } catch (e) {
+    problems.push('#fz-data is not valid JSON: ' + e.message);
+  }
+  return problems;
+}
+
 /* ---------- main ---------- */
 let child = null;
 try {
@@ -212,6 +239,7 @@ try {
   await mkdir(DIST, { recursive: true });
   const { pages, assets, errors } = await crawl();
   await extras();
+  errors.push(...await sanity(pages));
   const hits = await leftovers(DIST);
   if (hits.length) errors.push('local URLs left in: ' + hits.join(', '));
   log(`${pages.size} pages, ${assets.size} assets → dist/ (base ${BASE})`);

@@ -10,7 +10,7 @@
 		return el( 'div', blockProps, el( SSR, { block: name, attributes: props.attributes } ) );
 	};
 
-	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive', 'fz/series-head' ].forEach( ( name ) => {
+	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive', 'fz/series-head', 'fz/event-meta' ].forEach( ( name ) => {
 		wp.blocks.registerBlockType( name, { edit: preview( name ), save: () => null } );
 	} );
 

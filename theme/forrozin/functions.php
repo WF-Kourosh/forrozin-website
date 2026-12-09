@@ -32,11 +32,16 @@ add_action( 'wp_enqueue_scripts', function () {
 
 /** Print the schedule data once, for schedule.js to re-render against the visitor's own date. */
 add_action( 'wp_footer', function () {
-	$payload = array(
-		'today'    => fz_today(),
+	$today    = fz_today();
+	$specials = array_map( function ( $s ) {
+		unset( $s['flyers'] ); // rendered on the server; schedule.js does not need them
+		return $s;
+	}, fz_public_specials( $today ) );
+	$payload  = array(
+		'today'    => $today,
 		'demo'     => fz_demo_mode(),
 		'courses'  => fz_courses_data(),
-		'specials' => fz_specials_data(),
+		'specials' => $specials,
 	);
 	echo '<script id="fz-data" type="application/json">' . wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>' . "\n";
 }, 5 );

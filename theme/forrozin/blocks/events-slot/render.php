@@ -12,7 +12,7 @@ $today    = fz_today();
 $position = ( isset( $attributes['position'] ) && 'top' === $attributes['position'] ) ? 'top' : 'below';
 $html     = '';
 
-foreach ( fz_specials_data() as $s ) {
+foreach ( fz_public_specials( $today, false ) as $s ) {
 	$promoted = fz_promoted( $s, $today );
 	if ( 'top' === $position && $promoted ) {
 		$html .= fz_render_event_section( $s, false, $today );

@@ -110,39 +110,53 @@ function fz_special_from_post( $post ) {
 		if ( empty( $row['date'] ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $row['date'] ) ) {
 			continue;
 		}
+		$title     = isset( $row['title'] ) ? trim( (string) $row['title'] ) : '';
 		$entries[] = array(
 			'date'  => (string) $row['date'],
 			'time'  => isset( $row['time'] ) ? (string) $row['time'] : '',
-			'name'  => isset( $row['title'] ) ? (string) $row['title'] : fz_plain_title( $post ),
+			'name'  => '' !== $title ? $title : fz_plain_title( $post ), // an empty title means "the event's own title"
 			'who'   => isset( $row['note'] ) ? (string) $row['note'] : '',
 			'place' => $place,
 		);
 	}
-	$end      = (string) $m( 'fz_end' );
-	$count    = (string) $m( 'fz_count_from' );
-	$announce = (string) $m( 'fz_announce' );
-	$first    = $entries ? $entries[0]['date'] : $end;
-	$count    = $count ? $count : $first;
-	$end      = $end ? $end : $first;
+	usort( $entries, function ( $a, $b ) {
+		return strcmp( $a['date'] . $a['time'], $b['date'] . $b['time'] );
+	} );
+	$is_date  = function ( $d ) {
+		return (bool) preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $d );
+	};
+	$end      = $is_date( $m( 'fz_end' ) ) ? (string) $m( 'fz_end' ) : '';
+	$count    = $is_date( $m( 'fz_count_from' ) ) ? (string) $m( 'fz_count_from' ) : '';
+	$announce = $is_date( $m( 'fz_announce' ) ) ? (string) $m( 'fz_announce' ) : '';
+	$first    = $entries ? $entries[0]['date'] : '';
+	$last     = $entries ? $entries[ count( $entries ) - 1 ]['date'] : '';
+	/* Missing days fall back to each other and to the calendar entries, never to "" (which would sort before every date). */
+	$count    = $count ? $count : ( $first ? $first : $end );
+	$end      = $end ? $end : ( $last ? $last : $count );
+	/* No "Ankündigen ab": announce from the day it was published. */
+	$announce = $announce ? $announce : get_post_time( 'Y-m-d', false, $post );
 
-	/* When the event sits at the top: "X days before" until the last day, plus optional extra periods. */
-	$top  = array();
-	$days = '' === (string) $m( 'fz_top_days' ) ? 7 : (int) $m( 'fz_top_days' );
-	if ( $days > 0 && $count ) {
-		$top[] = array( 'from' => gmdate( 'Y-m-d', strtotime( $count . ' 12:00:00' ) - $days * DAY_IN_SECONDS ), 'to' => $end, 'label' => '' );
-	}
+	/*
+	 * When the event sits at the top. Extra periods come first, so their label wins where they
+	 * overlap the automatic "X days before" period (the editor preview shows it the same way).
+	 */
+	$top = array();
 	foreach ( fz_json_list( $m( 'fz_top_extra' ) ) as $row ) {
-		if ( empty( $row['from'] ) || empty( $row['to'] ) ) {
+		if ( empty( $row['from'] ) || empty( $row['to'] ) || ! $is_date( $row['from'] ) || ! $is_date( $row['to'] ) ) {
 			continue;
 		}
 		$top[] = array( 'from' => (string) $row['from'], 'to' => (string) $row['to'], 'label' => isset( $row['label'] ) ? trim( (string) $row['label'] ) : '' );
+	}
+	$days = '' === (string) $m( 'fz_top_days' ) ? 7 : (int) $m( 'fz_top_days' );
+	if ( $days > 0 && $count && $end ) {
+		$top[] = array( 'from' => gmdate( 'Y-m-d', strtotime( $count . ' 12:00:00' ) - $days * DAY_IN_SECONDS ), 'to' => $end, 'label' => '' );
 	}
 	return array(
 		'id'        => $post->post_name,
 		'title'     => fz_plain_title( $post ),
 		'when'      => (string) $m( 'fz_when' ),
 		'style'     => (string) $m( 'fz_style' ),
-		'announce'  => $announce ? $announce : $first,
+		'announce'  => $announce,
 		'top'       => $top,
 		'countFrom' => $count,
 		'end'       => $end,
@@ -174,13 +188,21 @@ function fz_specials_data() {
 	if ( null !== $cache ) {
 		return $cache;
 	}
+	/* All events: past ones stay published for the archive, so a cap would drop the newest ones. */
 	$posts = get_posts( array(
 		'post_type'      => 'fz_event',
 		'post_status'    => 'publish',
-		'posts_per_page' => 50,
-		'orderby'        => 'date',
-		'order'          => 'ASC',
+		'posts_per_page' => -1,
+		'no_found_rows'  => true,
 	) );
+	/* Load every flyer attachment in one query instead of a few per flyer. */
+	$ids = array();
+	foreach ( $posts as $p ) {
+		$ids = array_merge( $ids, array_map( 'intval', fz_json_list( get_post_meta( $p->ID, 'fz_flyers', true ) ) ) );
+	}
+	if ( $ids ) {
+		_prime_post_caches( array_unique( array_filter( $ids ) ), false, true );
+	}
 	$cache = array_map( 'fz_special_from_post', $posts );
 	usort( $cache, function ( $a, $b ) {
 		return strcmp( $a['countFrom'], $b['countFrom'] );
@@ -188,8 +210,22 @@ function fz_specials_data() {
 	return $cache;
 }
 
+/**
+ * Events this page may contain. The showcase keeps every event so the date simulator can travel in
+ * time. The real site leaves out events that are not announced yet (so a surprise does not leak
+ * through the page source) and, outside the archive list, events that are over.
+ */
+function fz_public_specials( $today, $with_past = true ) {
+	if ( fz_demo_mode() ) {
+		return fz_specials_data();
+	}
+	return array_values( array_filter( fz_specials_data(), function ( $s ) use ( $today, $with_past ) {
+		return $s['announce'] <= $today && ( $with_past || $s['end'] >= $today );
+	} ) );
+}
+
 function fz_visible( $s, $today ) {
-	return $s['announce'] <= $today && $today <= $s['end'];
+	return '' !== $s['end'] && $s['announce'] <= $today && $today <= $s['end'];
 }
 
 /** The top period that contains $today, or null. */
@@ -226,7 +262,7 @@ function fz_flyers_data( $ids, $post = null ) {
 			'w'     => (int) $full[1],
 			'h'     => (int) $full[2],
 			'thumb' => $thumb ? $thumb[0] : $full[0],
-			'alt'   => '' !== $alt ? $alt : get_the_title( $id ),
+			'alt'   => '' !== $alt ? $alt : fz_plain_title( $id ),
 			'file'  => basename( (string) get_attached_file( $id ) ),
 		);
 	}

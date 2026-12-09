@@ -144,28 +144,36 @@
 	};
 
 	/* Plain-language preview: "30.10.–06.11. ganz oben (Ticketverkauf läuft) · 07.11.–19.11. unter den Kursen …" */
-	function Timeline( { meta, days, extra } ) {
+	function Timeline( { meta, days, extra, postDate } ) {
 		const ok = ( d ) => /^\d{4}-\d{2}-\d{2}$/.test( d || '' );
-		if ( ! ok( meta.fz_announce ) || ! ok( meta.fz_end ) ) {
-			return el( 'p', { style: { margin: 0, color: '#757575' } }, 'Trage "Ankündigen ab" und "Letzter Tag" ein, dann siehst du hier den Ablauf.' );
+		/* Same fallbacks as the website (fz_special_from_post in schedule-data.php). */
+		const dates = parseList( meta.fz_entries ).map( ( r ) => r.date ).filter( ok ).sort();
+		const count = ok( meta.fz_count_from ) ? meta.fz_count_from : ( dates[ 0 ] || ( ok( meta.fz_end ) ? meta.fz_end : '' ) );
+		const end = ok( meta.fz_end ) ? meta.fz_end : ( dates[ dates.length - 1 ] || count );
+		const published = String( postDate || '' ).slice( 0, 10 );
+		const announce = ok( meta.fz_announce ) ? meta.fz_announce : published;
+		if ( ! ok( announce ) || ! ok( end ) ) {
+			return el( 'p', { style: { margin: 0, color: '#757575' } }, 'Trage "Erster Tag" und "Letzter Tag" ein, dann siehst du hier den Ablauf.' );
 		}
 		const ranges = extra.filter( ( r ) => ok( r.from ) && ok( r.to ) ).map( ( r ) => ( { from: r.from, to: r.to, label: r.label || '' } ) );
-		const first = ok( meta.fz_count_from ) ? meta.fz_count_from : meta.fz_end;
-		if ( days > 0 ) ranges.push( { from: addDays( first, -days ), to: meta.fz_end, label: '' } );
+		if ( days > 0 && count ) ranges.push( { from: addDays( count, -days ), to: end, label: '' } );
 		/* walk day by day and group equal states */
 		const rows = [];
-		for ( let d = meta.fz_announce, guard = 0; d <= meta.fz_end && guard < 400; d = addDays( d, 1 ), guard++ ) {
+		for ( let d = announce, guard = 0; d <= end && guard < 400; d = addDays( d, 1 ), guard++ ) {
 			const r = ranges.find( ( x ) => x.from <= d && d <= x.to );
 			const state = r ? 'top' + ( r.label ? ' (' + r.label + ')' : '' ) : 'below';
 			const last = rows[ rows.length - 1 ];
 			if ( last && last.state === state ) last.to = d;
 			else rows.push( { from: d, to: d, state } );
 		}
-		return el( 'ul', { style: { margin: 0, paddingLeft: '18px', display: 'grid', gap: '6px' } },
-			rows.map( ( r, i ) => el( 'li', { key: i },
-				el( 'strong', null, fmt( r.from ) + ( r.to !== r.from ? '–' + fmt( r.to ) : '' ) ),
-				' ' + ( r.state === 'below' ? 'unter den Kursen' : 'ganz oben' + r.state.slice( 3 ) )
-			) ).concat( [ el( 'li', { key: 'end' }, el( 'strong', null, 'ab ' + fmt( addDays( meta.fz_end, 1 ) ) ), ' im Archiv' ) ] )
+		return el( Fragment, null,
+			ok( meta.fz_announce ) ? null : el( 'p', { style: { marginTop: 0, color: '#757575' } }, 'Ohne "Ankündigen ab" erscheint es ab dem Tag, an dem es veröffentlicht wird.' ),
+			el( 'ul', { style: { margin: 0, paddingLeft: '18px', display: 'grid', gap: '6px' } },
+				rows.map( ( r, i ) => el( 'li', { key: i },
+					el( 'strong', null, fmt( r.from ) + ( r.to !== r.from ? '–' + fmt( r.to ) : '' ) ),
+					' ' + ( r.state === 'below' ? 'unter den Kursen' : 'ganz oben' + r.state.slice( 3 ) )
+				) ).concat( [ el( 'li', { key: 'end' }, el( 'strong', null, 'ab ' + fmt( addDays( end, 1 ) ) ), ' im Archiv' ) ] )
+			)
 		);
 	}
 
@@ -194,6 +202,9 @@
 		const entries = parseList( meta.fz_entries );
 		const extra = parseList( meta.fz_top_extra );
 		const days = meta.fz_top_days === undefined || meta.fz_top_days === null || meta.fz_top_days === '' ? 7 : Number( meta.fz_top_days );
+		const postDate = useSelect( ( s ) => s( 'core/editor' ).getEditedPostAttribute( 'date' ), [] );
+		/* What is typed in the day count, so clearing the field to type a new number does not turn it into 0. */
+		const [ daysDraft, setDaysDraft ] = wp.element.useState( null );
 		return el( Fragment, null,
 			el( Panel, { name: 'fz-event-when', title: 'Event: Startseite', initialOpen: true },
 				el( 'div', { style: { display: 'grid', gap: '10px' } },
@@ -202,9 +213,14 @@
 					Text( 'Erster Tag', meta.fz_count_from, ( v ) => set( 'fz_count_from', v ), { type: 'date', help: 'Für den Countdown "In 5 Tagen".' } ),
 					Text( 'Letzter Tag', meta.fz_end, ( v ) => set( 'fz_end', v ), { type: 'date', help: 'Danach wandert es automatisch ins Archiv.' } ),
 					el( C.__experimentalNumberControl || C.TextControl, {
-						label: 'Ganz oben: wie viele Tage vorher?', type: 'number', min: 0, max: 60, value: days, __next40pxDefaultSize: true,
+						label: 'Ganz oben: wie viele Tage vorher?', type: 'number', min: 0, max: 60, value: null !== daysDraft ? daysDraft : days, __next40pxDefaultSize: true,
 						help: 'Ab dann steht das Event über den Kursen, bis zum letzten Tag. 0 = nie automatisch.',
-						onChange: ( v ) => set( 'fz_top_days', Math.max( 0, parseInt( v, 10 ) || 0 ) ),
+						onChange: ( v ) => {
+							setDaysDraft( v );
+							const n = parseInt( v, 10 );
+							if ( ! isNaN( n ) ) set( 'fz_top_days', Math.max( 0, n ) );
+						},
+						onBlur: () => setDaysDraft( null ),
 					} )
 				)
 			),
@@ -223,7 +239,7 @@
 				} )
 			),
 			el( Panel, { name: 'fz-event-timeline', title: 'So erscheint es auf der Startseite', initialOpen: true },
-				el( Timeline, { meta, days, extra } )
+				el( Timeline, { meta, days, extra, postDate } )
 			),
 			el( Panel, { name: 'fz-event-flyers', title: 'Flyer', initialOpen: true },
 				el( FlyerPicker, { ids: parseList( meta.fz_flyers ), onChange: ( ids ) => set( 'fz_flyers', JSON.stringify( ids ) ) } )

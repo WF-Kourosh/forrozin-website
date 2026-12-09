@@ -10,8 +10,43 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'init', function () {
-	$auth = function () {
-		return current_user_can( 'edit_posts' );
+	/* Only people who may edit this very post may change its fields. */
+	$auth = function ( $allowed, $meta_key, $object_id ) {
+		return current_user_can( 'edit_post', $object_id );
+	};
+
+	/*
+	 * Sanitizers. The sidebar sends clean values; these catch the REST API and the "Custom Fields" box.
+	 * Note: fz_end is a time ("21:00") for courses but a date for events.
+	 */
+	$date = function ( $v ) {
+		$v = trim( (string) $v );
+		return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ? $v : '';
+	};
+	$url  = function ( $v ) {
+		return esc_url_raw( trim( (string) $v ), array( 'http', 'https' ) );
+	};
+	$list = function ( $v ) {
+		$d = json_decode( (string) $v, true );
+		return is_array( $d ) ? wp_json_encode( array_values( $d ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) : '[]';
+	};
+	$text = function ( $v ) {
+		return sanitize_text_field( (string) $v );
+	};
+	$sanitizer = function ( $post_type, $key, $type ) use ( $date, $url, $list, $text ) {
+		if ( 'string' !== $type ) {
+			return null; // booleans and integers are cast by WordPress
+		}
+		if ( in_array( $key, array( 'fz_announce', 'fz_count_from' ), true ) || ( 'fz_event' === $post_type && 'fz_end' === $key ) ) {
+			return $date;
+		}
+		if ( in_array( $key, array( 'fz_ext_url', 'fz_ticket_url' ), true ) ) {
+			return $url;
+		}
+		if ( in_array( $key, array( 'fz_dates', 'fz_entries', 'fz_top_extra', 'fz_flyers' ), true ) ) {
+			return $list;
+		}
+		return $text;
 	};
 
 	$course = array(
@@ -34,11 +69,9 @@ add_action( 'init', function () {
 			'type'              => $def[0],
 			'single'            => true,
 			'default'           => $def[1],
-			'sanitize_callback' => 'fz_ext_url' === $key ? function ( $v ) {
-				return esc_url_raw( (string) $v, array( 'http', 'https' ) );
-			} : null,
-			'show_in_rest'  => true,
-			'auth_callback' => $auth,
+			'sanitize_callback' => $sanitizer( 'fz_course', $key, $def[0] ),
+			'show_in_rest'      => true,
+			'auth_callback'     => $auth,
 		) );
 	}
 
@@ -61,11 +94,12 @@ add_action( 'init', function () {
 	);
 	foreach ( $event as $key => $def ) {
 		register_post_meta( 'fz_event', $key, array(
-			'type'          => $def[0],
-			'single'        => true,
-			'default'       => $def[1],
-			'show_in_rest'  => true,
-			'auth_callback' => $auth,
+			'type'              => $def[0],
+			'single'            => true,
+			'default'           => $def[1],
+			'sanitize_callback' => $sanitizer( 'fz_event', $key, $def[0] ),
+			'show_in_rest'      => true,
+			'auth_callback'     => $auth,
 		) );
 	}
 } );

@@ -124,3 +124,21 @@ test('links: only http(s), site paths and anchors pass', () => {
   assert.equal(core.safeUrl(' JavaScript:alert(1)'), '#');
   assert.equal(core.safeUrl('data:text/html,x'), '#');
 });
+
+test('today is the date in Freiburg, not in the visitor\'s time zone', () => {
+  // 23:30 UTC on 9 Dec is already 10 Dec in Freiburg (UTC+1)
+  assert.equal(core.berlinToday(new Date('2026-12-09T23:30:00Z')), '2026-12-10');
+  assert.equal(core.berlinToday(new Date('2026-12-09T22:30:00Z')), '2026-12-09');
+});
+
+test('an event without any dates is never shown', () => {
+  const s = { id: 'x', announce: '2026-12-01', countFrom: '', end: '', top: [], entries: [] };
+  assert.equal(core.visible(s, '2026-12-09'), false);
+  assert.equal(core.promoted(s, '2026-12-09'), false);
+});
+
+test('the drop-in Prática does not keep "series over" from showing', () => {
+  const gaf = { id: 'g', day: 'thu', start: '21:15', end: '22:15', name: 'Samba de Gafieira Prática', who: '', place: 'Tanzhalle', venue: 'Tanzhalle', lv: 'gaf', dates: mk(['2026-12-31']) };
+  const d = { courses: [...data.courses, gaf], specials: data.specials };
+  assert.equal(core.seriesOver(d, '2026-12-22'), true);
+});

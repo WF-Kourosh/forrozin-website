@@ -9,11 +9,11 @@
 defined( 'ABSPATH' ) || exit;
 
 $today = fz_today();
-$items = array_reverse( array_filter( fz_specials_data(), function ( $s ) {
-	return $s['archive'];
+$items = array_reverse( array_filter( fz_public_specials( $today ), function ( $s ) {
+	return $s['archive'] && '' !== $s['end'];
 } ) );
 ?>
-<div <?php echo get_block_wrapper_attributes( array( 'class' => 'archive' ) ); // phpcs:ignore ?> data-fz="archive">
+<div <?php echo get_block_wrapper_attributes( array( 'class' => 'fz-archive' ) ); // phpcs:ignore ?> data-fz="archive">
 	<h3 id="archiv">Festival- und Event-Archiv</h3>
 	<ul>
 		<?php foreach ( $items as $s ) : ?>
