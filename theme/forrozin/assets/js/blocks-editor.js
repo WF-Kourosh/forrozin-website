@@ -1,0 +1,69 @@
+/* Editor side of the theme's dynamic blocks: previews via ServerSideRender, no build step. */
+( function ( wp ) {
+	const el = wp.element.createElement;
+	const SSR = wp.serverSideRender;
+	const { useBlockProps, InspectorControls } = wp.blockEditor;
+	const { PanelBody, SelectControl, TextareaControl, Placeholder } = wp.components;
+
+	const preview = ( name ) => function Edit( props ) {
+		const blockProps = useBlockProps();
+		return el( 'div', blockProps, el( SSR, { block: name, attributes: props.attributes } ) );
+	};
+
+	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive' ].forEach( ( name ) => {
+		wp.blocks.registerBlockType( name, { edit: preview( name ), save: () => null } );
+	} );
+
+	wp.blocks.registerBlockType( 'fz/events-slot', {
+		edit( props ) {
+			const blockProps = useBlockProps();
+			return el( 'div', blockProps,
+				el( InspectorControls, null,
+					el( PanelBody, { title: 'Position' },
+						el( SelectControl, {
+							label: 'Welche Events?',
+							value: props.attributes.position,
+							options: [
+								{ label: 'Oben: hervorgehobene Events', value: 'top' },
+								{ label: 'Unten: angekündigte Events', value: 'below' },
+							],
+							onChange: ( position ) => props.setAttributes( { position } ),
+						} )
+					)
+				),
+				el( Placeholder, {
+					icon: 'star-filled',
+					label: props.attributes.position === 'top' ? 'Events-Platz oben' : 'Events-Platz unten',
+					instructions: 'Hier erscheinen Sonder-Events automatisch nach ihren Daten. Bearbeiten unter "Events & Festivals".',
+				} )
+			);
+		},
+		save: () => null,
+	} );
+
+	wp.blocks.registerBlockType( 'fz/demo-banner', {
+		edit() {
+			return el( 'div', useBlockProps(), el( Placeholder, { icon: 'visibility', label: 'Demo-Leiste', instructions: 'Nur sichtbar, wenn der Demo-Modus aktiv ist.' } ) );
+		},
+		save: () => null,
+	} );
+
+	wp.blocks.registerBlockType( 'fz/note', {
+		edit( props ) {
+			const blockProps = useBlockProps( { className: 'note is-editor' } );
+			return el( 'div', blockProps,
+				el( InspectorControls, null,
+					el( PanelBody, { title: 'Notiz' },
+						el( TextareaControl, {
+							label: 'Text (nur im Demo-Modus sichtbar)',
+							value: props.attributes.text,
+							onChange: ( text ) => props.setAttributes( { text } ),
+						} )
+					)
+				),
+				el( 'p', null, props.attributes.text || 'Design-Notiz: Text in der Seitenleiste eingeben.' )
+			);
+		},
+		save: () => null,
+	} );
+} )( window.wp );

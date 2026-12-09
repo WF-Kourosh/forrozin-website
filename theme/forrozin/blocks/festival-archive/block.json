@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/festival-archive",
+  "title": "Festival-Archiv",
+  "category": "widgets",
+  "icon": "archive",
+  "description": "Liste vergangener Festivals und Events.",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

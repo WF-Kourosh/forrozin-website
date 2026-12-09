@@ -1,0 +1,24 @@
+<?php
+/**
+ * fz/festival-archive: past events. Every archivable event is printed; schedule.js shows the ones
+ * that have ended for the visitor's date.
+ *
+ * @package forrozin
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$today = fz_today();
+$items = array_reverse( array_filter( fz_specials_data(), function ( $s ) {
+	return $s['archive'];
+} ) );
+?>
+<div <?php echo get_block_wrapper_attributes( array( 'class' => 'archive' ) ); // phpcs:ignore ?> data-fz="archive">
+	<h3 id="archiv">Festival- und Event-Archiv</h3>
+	<ul>
+		<?php foreach ( $items as $s ) : ?>
+			<li data-fz-end="<?php echo esc_attr( $s['end'] ); ?>"<?php echo $s['end'] < $today ? '' : ' hidden'; ?>><a href="<?php echo esc_url( $s['url'] ); ?>"><?php echo esc_html( $s['title'] ); ?> <small><?php echo esc_html( $s['when'] ); ?></small></a></li>
+		<?php endforeach; ?>
+		<li><span>Nächstes Festival <small>wird hier angekündigt</small></span></li>
+	</ul>
+</div>

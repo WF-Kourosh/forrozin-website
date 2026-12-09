@@ -1,0 +1,239 @@
+/*
+ * Forrózin schedule: re-renders the dated parts of a page against the visitor's own date, so a
+ * static copy never shows stale "next" information. Data comes from <script id="fz-data">.
+ *
+ * FZ.core holds the pure date logic (tested in tools/schedule.test.mjs); the rest touches the DOM.
+ */
+( function ( root ) {
+	'use strict';
+
+	/* ---------------- pure logic ---------------- */
+	const WD = [ 'So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa' ];
+	const WDL = [ 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag' ];
+	const parse = ( s ) => { const p = s.split( '-' ); return new Date( +p[ 0 ], +p[ 1 ] - 1, +p[ 2 ] ); };
+	const dm = ( s ) => { const p = s.split( '-' ); return p[ 2 ] + '.' + p[ 1 ] + '.'; };
+	const iso = ( d ) => d.getFullYear() + '-' + String( d.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( d.getDate() ).padStart( 2, '0' );
+	const daysBetween = ( from, to ) => Math.round( ( parse( to ) - parse( from ) ) / 86400000 );
+
+	const core = {
+		WD, WDL, parse, dm, iso,
+		rel( date, today ) {
+			const n = daysBetween( today, date );
+			if ( n === 0 ) return 'Heute';
+			if ( n === 1 ) return 'Morgen';
+			if ( n > 1 && n < 7 ) return 'In ' + n + ' Tagen';
+			return '';
+		},
+		visible: ( s, today ) => s.announce <= today && today <= s.end,
+		promoted: ( s, today ) => s.announce <= today && today <= s.end && today >= s.promote,
+		pill( s, today ) {
+			const n = daysBetween( today, s.countFrom );
+			if ( n > 1 ) return 'In ' + n + ' Tagen';
+			if ( n === 1 ) return 'Morgen';
+			if ( today <= s.end ) return s.countFrom === s.end ? 'Heute!' : 'Läuft gerade!';
+			return 'Vorbei';
+		},
+		matches( lv, filter ) {
+			if ( filter === 'all' || lv === 'all' || lv === 'special' ) return true;
+			if ( filter === 'new' ) return lv === '1' || lv === '2';
+			return lv === '3' || lv === '4' || lv === '5' || lv === 'gaf';
+		},
+		entries( data ) {
+			const out = [];
+			data.courses.forEach( ( c ) => c.dates.forEach( ( x ) => out.push( {
+				date: x.date, time: c.start + '–' + c.end, sort: c.start, name: c.name, who: c.who, place: c.place, lv: c.lv,
+				cancel: x.cancel || '', swap: x.swap || '', theme: x.theme || '',
+			} ) ) );
+			data.specials.forEach( ( s ) => s.entries.forEach( ( e ) => out.push( Object.assign( {
+				lv: 'special', sort: String( e.time ).replace( 'ab ', '' ), href: '#' + s.id, kind: s.style, cancel: '', swap: '', theme: '',
+			}, e ) ) ) );
+			return out.sort( ( a, b ) => ( a.date + a.sort < b.date + b.sort ? -1 : a.date + a.sort > b.date + b.sort ? 1 : 0 ) );
+		},
+		next( data, today ) {
+			return core.entries( data ).find( ( e ) => e.date >= today && ! e.cancel ) || null;
+		},
+		nextUpText( data, today ) {
+			const n = core.next( data, today );
+			return n
+				? ( core.rel( n.date, today ) || WD[ parse( n.date ).getDay() ] ) + ' ' + dm( n.date ) + ' · ' + n.time + ' ' + n.name + ' · ' + n.place
+				: 'Die nächste Kursreihe wird bald angekündigt';
+		},
+		badge( data, today ) {
+			const live = data.specials.filter( ( s ) => core.visible( s, today ) )
+				.sort( ( a, b ) => ( core.promoted( b, today ) - core.promoted( a, today ) ) || ( a.countFrom < b.countFrom ? -1 : 1 ) );
+			const s = live[ 0 ];
+			if ( ! s ) return { href: 'https://t.me/Forrozin', title: 'Neue Kursreihe', when: 'Termine werden bald angekündigt', pill: 'Auf Telegram folgen' };
+			return { href: '#' + s.id, title: s.title, when: s.when, pill: core.pill( s, today ) + ( s.soldOut && today < s.countFrom ? ' · ausverkauft' : '' ) };
+		},
+		/* Where each special event goes: 'top', 'below' or null (hidden). */
+		placement( data, today ) {
+			const out = {};
+			data.specials.forEach( ( s ) => { out[ s.id ] = core.promoted( s, today ) ? 'top' : core.visible( s, today ) ? 'below' : null; } );
+			return out;
+		},
+		seriesOver( data, today ) {
+			return ! data.courses.some( ( c ) => c.lv !== 'all' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
+		},
+		progress( c, today ) {
+			const held = c.dates.filter( ( x ) => ! x.cancel );
+			const done = held.filter( ( x ) => x.date < today ).length;
+			if ( ! held.length ) return { text: '', open: false };
+			if ( done >= held.length ) return { text: 'Kursreihe abgeschlossen · nächste Kursreihe wird angekündigt', open: false };
+			if ( done === 0 ) return { text: 'Startet am ' + dm( held[ 0 ].date ) + ' · erster Termin gratis', open: true };
+			if ( done === 1 ) return { text: 'Termin 2 von ' + held.length + ' · letzte Chance zum Einstieg', open: true };
+			return { text: 'Termin ' + ( done + 1 ) + ' von ' + held.length + ' · Einstieg wieder mit der nächsten Kursreihe', open: false };
+		},
+	};
+
+	root.FZ = { core };
+	if ( typeof document === 'undefined' ) return;
+
+	/* ---------------- DOM ---------------- */
+	const dataEl = document.getElementById( 'fz-data' );
+	if ( ! dataEl ) return;
+	let data;
+	try { data = JSON.parse( dataEl.textContent ); } catch ( e ) { return; }
+
+	const realToday = iso( new Date() );
+	const state = { today: realToday, filter: 'all', showAll: false };
+	const $ = ( sel, ctx ) => ( ctx || document ).querySelector( sel );
+	const $$ = ( sel, ctx ) => Array.from( ( ctx || document ).querySelectorAll( sel ) );
+	const esc = ( s ) => String( s ).replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' ).replace( /"/g, '&quot;' );
+	const chip = ( lv ) => lv === 'all' ? '<span class="chip all">Alle</span>'
+		: lv === 'special' ? '<span class="chip fest">Für alle</span>'
+		: lv === 'gaf' ? '<span class="chip all">Drop-in</span>'
+		: '<span class="chip lv">Level ' + esc( lv ) + '</span>';
+
+	function renderAgenda() {
+		const box = $( '[data-fz="agenda"]' );
+		if ( ! box ) return;
+		const today = state.today;
+		const list = core.entries( data ).filter( ( e ) => e.date >= today && core.matches( e.lv, state.filter ) );
+		const groups = [], by = {};
+		list.forEach( ( e ) => { if ( ! by[ e.date ] ) { by[ e.date ] = []; groups.push( e.date ); } by[ e.date ].push( e ); } );
+		const shown = state.showAll ? groups : groups.slice( 0, 5 );
+		box.innerHTML = shown.map( ( date ) => {
+			const items = by[ date ], r = core.rel( date, today );
+			const isFest = items.some( ( e ) => e.kind === 'festival' ), isFeier = items.some( ( e ) => e.kind === 'feier' );
+			return '<article class="aday' + ( date === today ? ' is-today' : '' ) + ( isFest ? ' is-fest' : '' ) + ( isFeier ? ' is-special' : '' ) + '">' +
+				'<div class="adate"><span class="wd">' + WDL[ parse( date ).getDay() ] + '</span><span class="dm">' + dm( date ) + '</span>' + ( r ? '<span class="rel">' + r + '</span>' : '' ) + '</div>' +
+				'<ul class="aitems">' + items.map( ( e ) => {
+					const sub = e.cancel ? 'Fällt aus: ' + esc( e.cancel ) : e.swap ? esc( e.swap ) : esc( e.place ) + ( e.who ? ' · ' + esc( e.who ) : '' );
+					const what = '<b>' + esc( e.name ) + '</b>' + ( e.theme ? '<span class="theme">Thema: ' + esc( e.theme ) + '</span>' : '' ) + '<span class="sub">' + sub + '</span>';
+					const tag = e.cancel ? '<span class="chip off">entfällt</span>' : e.swap ? '<span class="chip fest">Workshop</span>' : chip( e.lv );
+					return '<li class="aitem' + ( e.cancel ? ' cancel' : '' ) + '"><time>' + esc( e.time ) + '</time>' +
+						( e.href ? '<a class="what" href="' + esc( e.href ) + '">' + what + '</a>' : '<div class="what">' + what + '</div>' ) + tag + '</li>';
+				} ).join( '' ) + '</ul></article>';
+		} ).join( '' ) || '<p class="empty">Gerade stehen keine Termine im Kalender. Die nächste Kursreihe wird bald angekündigt, auf Telegram zuerst.</p>';
+		const more = $( '[data-fz="more"]' );
+		if ( more ) {
+			more.hidden = groups.length <= 5;
+			more.textContent = state.showAll ? 'Weniger anzeigen' : 'Alle weiteren Termine anzeigen (' + groups.length + ' Tage)';
+			more.setAttribute( 'aria-expanded', String( state.showAll ) );
+		}
+	}
+
+	function renderWeek() {
+		const box = $( '[data-fz="days"]' );
+		if ( ! box ) return;
+		const today = state.today;
+		const dayNames = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag' };
+		const order = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ].filter( ( d ) => data.courses.some( ( c ) => c.day === d ) );
+		box.innerHTML = order.map( ( day ) => {
+			const courses = data.courses.filter( ( c ) => c.day === day );
+			const venue = courses[ 0 ] ? courses[ 0 ].venue : '';
+			return '<article class="day"><div class="day-head"><h3>' + dayNames[ day ] + '</h3><span class="venue">' + esc( venue ) + '</span></div><ul class="slots">' +
+				courses.map( ( c ) => {
+					let nextIdx = -1;
+					c.dates.forEach( ( x, i ) => { if ( nextIdx < 0 && x.date >= today && ! x.cancel ) nextIdx = i; } );
+					const strip = '<ul class="dates" aria-label="Termine">' + c.dates.map( ( x, i ) => {
+						let cls = x.date < today ? 'past' : x.cancel ? 'cancel' : x.swap ? 'swap' : ( i === nextIdx ? 'next' : '' );
+						if ( x.flag ) cls += ' flag';
+						const sub = x.cancel ? 'entfällt' : x.swap ? 'Workshop' : ( x.theme || ( i === nextIdx ? ( x.date === today ? 'heute' : 'als Nächstes' ) : '' ) );
+						return '<li class="' + cls.trim() + '"' + ( x.flag ? ' title="Datum bitte prüfen"' : '' ) + '>' + dm( x.date ) + ( sub ? '<small>' + esc( sub ) + '</small>' : '' ) + '</li>';
+					} ).join( '' ) + '</ul>';
+					const series = c.lv !== 'all' && c.lv !== 'gaf';
+					const prog = series ? core.progress( c, today ) : { text: '', open: false };
+					const room = c.place.indexOf( ' · ' ) > -1 ? c.place.split( ' · ' ).slice( 1 ).join( ' · ' ) : c.place;
+					return '<li class="slot' + ( c.starter && prog.open ? ' start' : '' ) + '" data-lv="' + esc( c.lv ) + '">' +
+						'<div class="slot-top"><time>' + esc( c.start ) + '–' + esc( c.end ) + '</time><div class="what"><b>' + esc( c.name ) + '</b><span>' + esc( room ) + ( c.who ? ' · ' + esc( c.who ) : '' ) + '</span></div>' + chip( c.lv ) + '</div>' +
+						strip + ( prog.text ? '<p class="progress">' + esc( prog.text ) + '</p>' : '' ) + '</li>';
+				} ).join( '' ) + '</ul></article>';
+		} ).join( '' );
+		applyDim();
+	}
+
+	function applyDim() {
+		$$( '[data-fz="days"] .slot' ).forEach( ( s ) => s.classList.toggle( 'dim', ! core.matches( s.getAttribute( 'data-lv' ), state.filter ) ) );
+	}
+
+	function renderEvents() {
+		const top = $( '[data-fz-slot="top"]' ), below = $( '[data-fz-slot="below"]' );
+		const place = core.placement( data, state.today );
+		$$( '[data-fz-event]' ).forEach( ( sec ) => {
+			const where = place[ sec.getAttribute( 'data-fz-event' ) ];
+			sec.hidden = ! where;
+			const target = where === 'top' ? top : below;
+			if ( target && sec.parentNode !== target ) target.appendChild( sec );
+		} );
+		data.specials.forEach( ( s ) => {
+			const pill = $( '[data-fz-pill="' + s.id + '"]' );
+			if ( pill ) pill.textContent = ( s.soldOut && state.today < s.countFrom ? 'Pässe ausverkauft · ' : '' ) + core.pill( s, state.today );
+		} );
+		/* Programme columns carry a class like "fz-day-2026-11-26" (set in the editor under "Erweitert"). */
+		$$( '[class*="fz-day-"]' ).forEach( ( d ) => {
+			const m = d.className.match( /fz-day-(\d{4}-\d{2}-\d{2})/ );
+			d.classList.toggle( 'is-today', !! m && m[ 1 ] === state.today );
+		} );
+		$$( '[data-fz-end]' ).forEach( ( li ) => { li.hidden = li.getAttribute( 'data-fz-end' ) >= state.today; } );
+	}
+
+	function renderHero() {
+		const next = $( '[data-fz="next-up"]' );
+		if ( next ) next.textContent = core.nextUpText( data, state.today );
+		const badge = $( '[data-fz="badge"]' );
+		if ( badge ) {
+			const b = core.badge( data, state.today );
+			badge.setAttribute( 'href', b.href );
+			$( '[data-fz="badge-title"]', badge ).textContent = b.title;
+			$( '[data-fz="badge-when"]', badge ).textContent = b.when;
+			$( '[data-fz="badge-pill"]', badge ).textContent = b.pill;
+		}
+		const end = $( '[data-fz="series-end"]' );
+		if ( end ) end.hidden = ! core.seriesOver( data, state.today );
+	}
+
+	function renderAll() {
+		renderEvents();
+		renderHero();
+		renderAgenda();
+		renderWeek();
+	}
+
+	/* controls */
+	$$( '.fz-schedule .filter button' ).forEach( ( b ) => b.addEventListener( 'click', () => {
+		state.filter = b.dataset.f;
+		$$( '.fz-schedule .filter button' ).forEach( ( x ) => x.setAttribute( 'aria-pressed', String( x === b ) ) );
+		renderAgenda();
+		applyDim();
+	} ) );
+	$$( '.fz-schedule .view button' ).forEach( ( b ) => b.addEventListener( 'click', () => {
+		$$( '.fz-schedule .view button' ).forEach( ( x ) => x.setAttribute( 'aria-pressed', String( x === b ) ) );
+		$( '[data-fz="view-agenda"]' ).hidden = b.dataset.v !== 'agenda';
+		$( '[data-fz="view-week"]' ).hidden = b.dataset.v !== 'week';
+	} ) );
+	const more = $( '[data-fz="more"]' );
+	if ( more ) more.addEventListener( 'click', () => { state.showAll = ! state.showAll; renderAgenda(); } );
+
+	/* demo mode: date simulator and design notes */
+	const sim = $( '[data-fz="sim"]' );
+	if ( sim ) sim.addEventListener( 'change', () => { state.today = sim.value || realToday; state.showAll = false; renderAll(); } );
+	const notes = $( '[data-fz="notes-toggle"]' );
+	if ( notes ) notes.addEventListener( 'click', () => {
+		const on = document.body.classList.toggle( 'show-notes' );
+		notes.setAttribute( 'aria-pressed', String( on ) );
+		notes.textContent = on ? 'Design-Notizen ausblenden' : 'Design-Notizen zeigen';
+	} );
+
+	renderAll();
+} )( typeof window !== 'undefined' ? window : globalThis );

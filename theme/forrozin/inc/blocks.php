@@ -1,0 +1,113 @@
+<?php
+/**
+ * Dynamic blocks. All are rendered in PHP (no build step); the editor previews them with ServerSideRender.
+ *
+ * @package forrozin
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_action( 'init', function () {
+	wp_register_script(
+		'forrozin-blocks-editor',
+		FZ_URI . '/assets/js/blocks-editor.js',
+		array( 'wp-blocks', 'wp-element', 'wp-server-side-render', 'wp-block-editor', 'wp-components' ),
+		FZ_VERSION,
+		true
+	);
+	foreach ( glob( FZ_DIR . '/blocks/*/block.json' ) as $file ) {
+		register_block_type( dirname( $file ) );
+	}
+	register_block_pattern_category( 'forrozin', array( 'label' => 'Forrózin' ) );
+} );
+
+/** Block markup for a design note (used in patterns). Notes only render in demo mode. */
+function fz_note( $text ) {
+	return get_comment_delimited_block_content( 'fz/note', array( 'text' => $text ), '' );
+}
+
+/** Text for an event's status pill, e.g. "In 5 Tagen", "Läuft gerade!". Mirrors pillFor() in schedule.js. */
+function fz_pill_text( $s, $today ) {
+	$n = (int) round( ( strtotime( $s['countFrom'] ) - strtotime( $today ) ) / DAY_IN_SECONDS );
+	if ( $n > 1 ) {
+		return 'In ' . $n . ' Tagen';
+	}
+	if ( 1 === $n ) {
+		return 'Morgen';
+	}
+	if ( $today <= $s['end'] ) {
+		return $s['countFrom'] === $s['end'] ? 'Heute!' : 'Läuft gerade!';
+	}
+	return 'Vorbei';
+}
+
+function fz_event_post( $slug ) {
+	$p = get_posts( array( 'post_type' => 'fz_event', 'name' => $slug, 'posts_per_page' => 1, 'post_status' => 'publish' ) );
+	return $p ? $p[0] : null;
+}
+
+/** One special event as a homepage section. */
+function fz_render_event_section( $s, $hidden, $today ) {
+	$post = fz_event_post( $s['id'] );
+	if ( ! $post ) {
+		return '';
+	}
+	$eyebrow = get_post_meta( $post->ID, 'fz_eyebrow', true );
+	$ticket  = get_post_meta( $post->ID, 'fz_ticket_url', true );
+	$label   = get_post_meta( $post->ID, 'fz_ticket_label', true );
+	$pill    = fz_pill_text( $s, $today );
+	if ( $s['soldOut'] && $today < $s['countFrom'] ) {
+		$pill = 'Pässe ausverkauft · ' . $pill;
+	}
+	$style = in_array( $s['style'], array( 'festival', 'feier' ), true ) ? $s['style'] : 'festival';
+
+	ob_start();
+	?>
+	<section class="fz-event fz-event--<?php echo esc_attr( $style ); ?>" id="<?php echo esc_attr( $s['id'] ); ?>" data-fz-event="<?php echo esc_attr( $s['id'] ); ?>"<?php echo $hidden ? ' hidden' : ''; ?>>
+		<div class="wrap">
+			<div class="sec-head">
+				<div>
+					<?php if ( $eyebrow ) : ?><p class="eyebrow"><?php echo esc_html( $eyebrow ); ?></p><?php endif; ?>
+					<h2><?php echo esc_html( $s['title'] ); ?></h2>
+					<?php if ( has_excerpt( $post ) ) : ?><p><?php echo esc_html( get_the_excerpt( $post ) ); ?></p><?php endif; ?>
+				</div>
+				<span class="status-pill" data-fz-pill="<?php echo esc_attr( $s['id'] ); ?>"><?php echo esc_html( $pill ); ?></span>
+			</div>
+			<div class="fz-event-body"><?php echo do_blocks( $post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
+			<div class="fest-foot">
+				<?php if ( $ticket ) : ?>
+					<a class="btn btn-event" href="<?php echo esc_url( $ticket ); ?>"><?php echo esc_html( $label ? $label : 'Tickets' ); ?></a>
+				<?php endif; ?>
+				<a class="textlink" href="<?php echo esc_url( get_permalink( $post ) ); ?>">Alle Infos zum Event</a>
+			</div>
+		</div>
+	</section>
+	<?php
+	return ob_get_clean();
+}
+
+/** Server-side first state of the agenda (schedule.js replaces it with the interactive version). */
+function fz_render_agenda_fallback( $today, $max_days = 5 ) {
+	$groups = array();
+	foreach ( fz_all_entries() as $e ) {
+		if ( $e['date'] < $today ) {
+			continue;
+		}
+		$groups[ $e['date'] ][] = $e;
+	}
+	if ( ! $groups ) {
+		return '<p class="empty">Gerade stehen keine Termine im Kalender. Die nächste Kursreihe wird bald angekündigt, auf Telegram zuerst.</p>';
+	}
+	$weekdays = array( 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag' );
+	$html     = '';
+	foreach ( array_slice( $groups, 0, $max_days, true ) as $date => $items ) {
+		$ts    = strtotime( $date . ' 12:00:00' );
+		$html .= '<article class="aday"><div class="adate"><span class="wd">' . esc_html( $weekdays[ (int) gmdate( 'w', $ts ) ] ) . '</span><span class="dm">' . esc_html( gmdate( 'd.m.', $ts ) ) . '</span></div><ul class="aitems">';
+		foreach ( $items as $e ) {
+			$sub   = $e['cancel'] ? 'Fällt aus: ' . $e['cancel'] : ( $e['swap'] ? $e['swap'] : $e['place'] . ' · ' . $e['who'] );
+			$html .= '<li class="aitem' . ( $e['cancel'] ? ' cancel' : '' ) . '"><time>' . esc_html( $e['time'] ) . '</time><div class="what"><b>' . esc_html( $e['name'] ) . '</b><span class="sub">' . esc_html( $sub ) . '</span></div><span class="chip lv">' . esc_html( $e['cancel'] ? 'entfällt' : ( 'special' === $e['lv'] ? 'Für alle' : fz_level_label( $e['lv'] ) ) ) . '</span></li>';
+		}
+		$html .= '</ul></article>';
+	}
+	return $html;
+}

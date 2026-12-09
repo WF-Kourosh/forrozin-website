@@ -1,0 +1,224 @@
+// Boots the local WordPress (Playground CLI), crawls it and writes a static copy to dist/.
+//
+//   npm run export                 start WordPress, crawl, stop it again
+//   FZ_ORIGIN=http://127.0.0.1:9400 npm run export   crawl a WordPress that is already running
+//   FZ_BASE=/ npm run export       base path of the published site (default /forrozin-website/)
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile, rm, readFile, readdir, stat } from 'node:fs/promises';
+import { dirname, join, relative, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { zipSync } from 'fflate';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(ROOT, 'dist');
+const PORT = 9400;
+const ORIGIN = (process.env.FZ_ORIGIN || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
+const BASE = process.env.FZ_BASE || '/forrozin-website/';
+const START_PAGES = ['/', '/neuigkeiten/', '/ueber-uns/'];
+const SKIP = [/^\/wp-admin/, /^\/wp-login\.php/, /^\/wp-json/, /^\/xmlrpc\.php/, /\/feed\/?$/, /^\/wp-sitemap/, /^\/author\//, /^\/comments\//, /^\/\?/];
+const ASSET = /\.(css|js|mjs|woff2?|ttf|otf|png|jpe?g|gif|webp|avif|svg|ico|json|txt)$/i;
+
+const log = (...a) => console.log('[export]', ...a);
+
+/* ---------- WordPress ---------- */
+async function waitFor(url, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    try {
+      const r = await fetch(url, { redirect: 'manual' });
+      if (r.status === 200) return true;
+    } catch { /* not up yet */ }
+    await new Promise((res) => setTimeout(res, 1000));
+  }
+  return false;
+}
+
+async function startWordPress() {
+  const cli = join(ROOT, 'node_modules', '@wp-playground', 'cli', 'wp-playground.js');
+  const args = [cli, 'server', `--port=${PORT}`,
+    "--mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin",
+    "--blueprint=./blueprint/local.json"];
+  log('starting WordPress (Playground CLI)…');
+  const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  child.stdout.on('data', (d) => { out += d; });
+  child.stderr.on('data', (d) => { out += d; });
+  const ok = await waitFor(ORIGIN + '/', 240000);
+  if (!ok) {
+    child.kill();
+    throw new Error('WordPress did not start within 4 minutes.\n' + out.slice(-3000));
+  }
+  if (/Fehler bei|Fatal error/.test(out)) log('warning from seed:\n' + out.slice(-1500));
+  log('WordPress is up');
+  return child;
+}
+
+/* ---------- URL handling ---------- */
+const originRe = ORIGIN.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const originEscRe = ORIGIN.replace(/\//g, '\\/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function toLocalPath(u) {
+  try {
+    const url = new URL(u, ORIGIN + '/');
+    if (url.origin !== ORIGIN) return null;
+    return url.pathname + url.search;
+  } catch {
+    return null;
+  }
+}
+
+function filePathFor(pathname, isPage) {
+  const clean = decodeURIComponent(pathname.split('?')[0]);
+  if (isPage) return join(DIST, clean, clean.endsWith('.html') ? '' : 'index.html');
+  return join(DIST, clean);
+}
+
+/** Every same-origin URL mentioned in a text file (HTML attributes, CSS url(), JSON-escaped URLs). */
+function findUrls(text, baseUrl) {
+  const found = new Set();
+  const add = (raw) => {
+    if (!raw || raw.startsWith('data:') || raw.startsWith('#') || raw.startsWith('mailto:')) return;
+    const local = toLocalPath(raw.replace(/\\\//g, '/').replace(/&amp;/g, '&'));
+    if (local !== null) found.add(local);
+  };
+  for (const m of text.matchAll(/\b(?:href|src|action)\s*=\s*["']([^"']+)["']/g)) add(m[1]);
+  for (const m of text.matchAll(/\bsrcset\s*=\s*["']([^"']+)["']/g)) m[1].split(',').forEach((s) => add(s.trim().split(/\s+/)[0]));
+  for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) add(new URL(m[1], baseUrl).href);
+  for (const m of text.matchAll(new RegExp(originEscRe + '(\\\\/[^"\'\\s<>]*)', 'g'))) add(ORIGIN + m[1].replace(/\\\//g, '/'));
+  for (const m of text.matchAll(new RegExp(originRe + '(/[^"\'\\s<>)]*)', 'g'))) add(ORIGIN + m[1]);
+  return found;
+}
+
+/** Relative imports inside JS modules (import "./x.js", import("../y.js")). */
+function findJsImports(text, baseUrl) {
+  const found = new Set();
+  for (const m of text.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+    const local = toLocalPath(new URL(m[1], baseUrl).href);
+    if (local) found.add(local);
+  }
+  return found;
+}
+
+function rewrite(text) {
+  return text
+    // root-relative links written in templates ("/neuigkeiten/") → under the base path
+    .replace(/\b(href|src|action)=(["'])\/(?!\/)/g, `$1=$2${BASE}`)
+    .replace(new RegExp(originRe + '/?', 'g'), BASE)
+    .replace(new RegExp(originEscRe + '(\\\\/)?', 'g'), BASE.replace(/\//g, '\\/'));
+}
+
+function cleanHtml(html) {
+  return html
+    .replace(/<link[^>]+rel=["'](?:alternate|EditURI|shortlink|dns-prefetch|https:\/\/api\.w\.org\/|pingback)["'][^>]*>\s*/g, '')
+    .replace(/<link[^>]+type=["']application\/(?:rss|atom)\+xml["'][^>]*>\s*/g, '');
+}
+
+/* ---------- crawl ---------- */
+async function crawl() {
+  const pages = new Set(), assets = new Set(), errors = [];
+  const queue = [...START_PAGES];
+  const linkedFrom = new Map();
+
+  const enqueue = (p, from) => {
+    const path = p.split('#')[0];
+    if (!path || SKIP.some((re) => re.test(path))) return;
+    const isAsset = ASSET.test(path.split('?')[0]);
+    if (isAsset) { if (!assets.has(path)) { assets.add(path); assetQueue.push(path); } return; }
+    if (path.includes('?')) return; // query pages (search, preview) don't exist statically
+    if (!pages.has(path) && !queue.includes(path)) { queue.push(path); linkedFrom.set(path, from); }
+  };
+  const assetQueue = [];
+
+  while (queue.length) {
+    const path = queue.shift();
+    if (pages.has(path)) continue;
+    pages.add(path);
+    const res = await fetch(ORIGIN + path, { redirect: 'manual' });
+    if (res.status !== 200) {
+      errors.push(`${res.status} ${path} (linked from ${linkedFrom.get(path) || 'start'})`);
+      continue;
+    }
+    const html = await res.text();
+    for (const u of findUrls(html, ORIGIN + path)) enqueue(u, path);
+    const out = filePathFor(path, true);
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, rewrite(cleanHtml(html)));
+    log('page ', path);
+  }
+
+  while (assetQueue.length) {
+    const path = assetQueue.shift();
+    const res = await fetch(ORIGIN + path);
+    if (res.status !== 200) { errors.push(`${res.status} ${path} (asset)`); continue; }
+    const out = filePathFor(path, false);
+    await mkdir(dirname(out), { recursive: true });
+    const ext = path.split('?')[0].split('.').pop().toLowerCase();
+    if (['css', 'js', 'mjs', 'json', 'svg', 'txt'].includes(ext)) {
+      const text = await res.text();
+      const extra = ext === 'css' ? findUrls(text, ORIGIN + path) : ext === 'js' || ext === 'mjs' ? findJsImports(text, ORIGIN + path) : new Set();
+      for (const u of extra) enqueue(u, path);
+      await writeFile(out, rewrite(text));
+    } else {
+      await writeFile(out, Buffer.from(await res.arrayBuffer()));
+    }
+  }
+
+  // 404 page: GitHub Pages serves dist/404.html for any missing path.
+  const nf = await fetch(ORIGIN + '/diese-seite-gibt-es-nicht/');
+  if (nf.status !== 404) errors.push(`404 page returned ${nf.status}`);
+  await writeFile(join(DIST, '404.html'), rewrite(cleanHtml(await nf.text())));
+
+  return { pages, assets, errors };
+}
+
+/* ---------- extras ---------- */
+async function addDir(files, dir, prefix) {
+  for (const name of await readdir(dir)) {
+    const full = join(dir, name);
+    if ((await stat(full)).isDirectory()) await addDir(files, full, posix.join(prefix, name));
+    else files[posix.join(prefix, name)] = new Uint8Array(await readFile(full));
+  }
+}
+
+async function extras() {
+  await writeFile(join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+  await writeFile(join(DIST, '.nojekyll'), '');
+  await writeFile(join(DIST, 'blueprint.json'), await readFile(join(ROOT, 'blueprint', 'web.json')));
+  const files = {};
+  await addDir(files, join(ROOT, 'theme', 'forrozin'), 'forrozin');
+  await writeFile(join(DIST, 'forrozin-theme.zip'), zipSync(files, { level: 9 }));
+}
+
+async function leftovers(dir, hits = []) {
+  for (const name of await readdir(dir)) {
+    const full = join(dir, name);
+    if ((await stat(full)).isDirectory()) await leftovers(full, hits);
+    else if (/\.(html|css|js|mjs|json)$/.test(name)) {
+      const text = await readFile(full, 'utf8');
+      if (text.includes('127.0.0.1') || text.includes('localhost:' + PORT)) hits.push(relative(DIST, full));
+    }
+  }
+  return hits;
+}
+
+/* ---------- main ---------- */
+let child = null;
+try {
+  if (!process.env.FZ_ORIGIN) child = await startWordPress();
+  await rm(DIST, { recursive: true, force: true });
+  await mkdir(DIST, { recursive: true });
+  const { pages, assets, errors } = await crawl();
+  await extras();
+  const hits = await leftovers(DIST);
+  if (hits.length) errors.push('local URLs left in: ' + hits.join(', '));
+  log(`${pages.size} pages, ${assets.size} assets → dist/ (base ${BASE})`);
+  if (errors.length) {
+    console.error('[export] problems:\n  ' + errors.join('\n  '));
+    process.exitCode = 1;
+  }
+} catch (e) {
+  console.error('[export] failed:', e.message);
+  process.exitCode = 1;
+} finally {
+  if (child) child.kill();
+}

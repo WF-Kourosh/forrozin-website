@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/note",
+  "title": "Design-Notiz",
+  "category": "widgets",
+  "icon": "lightbulb",
+  "description": "Nur im Demo-Modus sichtbar: erklärt eine Design-Entscheidung.",
+  "textdomain": "forrozin",
+  "attributes": {
+    "text": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "supports": {
+    "html": false,
+    "anchor": false
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

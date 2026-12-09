@@ -1,0 +1,15 @@
+/*
+Theme Name: Forrózin
+Theme URI: https://forrozinfreiburg.de/
+Author: Forrózin Freiburg
+Description: Block theme for Forrózin Freiburg: dated course series, special events that appear, move to the top and retire on their own, and a newcomer-first homepage.
+Version: 0.2.0
+Requires at least: 6.6
+Tested up to: 7.2
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: forrozin
+*/
+
+/* All front-end styles live in assets/css/site.css. */

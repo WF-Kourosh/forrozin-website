@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/demo-banner",
+  "title": "Demo-Leiste",
+  "category": "widgets",
+  "icon": "visibility",
+  "description": "Nur im Demo-Modus: Entwurf-Hinweis, Datum simulieren, Design-Notizen.",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

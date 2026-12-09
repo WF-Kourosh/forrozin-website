@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/next-up",
+  "title": "Als Nächstes",
+  "category": "widgets",
+  "icon": "clock",
+  "description": "Eine Zeile mit dem nächsten stattfindenden Termin.",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "useRootPaddingAwareAlignments": false,
+    "layout": { "contentSize": "760px", "wideSize": "1120px" },
+    "color": {
+      "defaultPalette": false,
+      "defaultGradients": false,
+      "palette": [
+        { "slug": "sun", "name": "Flyer-Gelb", "color": "#F5C12E" },
+        { "slug": "sun-soft", "name": "Gelb hell", "color": "#FDF3CF" },
+        { "slug": "mata", "name": "Grün", "color": "#0F5132" },
+        { "slug": "mata-soft", "name": "Grün hell", "color": "#E3EFE6" },
+        { "slug": "urucum", "name": "Rot", "color": "#D2432A" },
+        { "slug": "fest", "name": "Festival-Violett", "color": "#6E6BF0" },
+        { "slug": "ink", "name": "Tinte", "color": "#13261B" },
+        { "slug": "paper", "name": "Papier", "color": "#FCFCF7" }
+      ]
+    },
+    "spacing": {
+      "units": ["px", "rem", "%", "vw"],
+      "padding": true,
+      "margin": true
+    },
+    "typography": {
+      "defaultFontSizes": false,
+      "fluid": true,
+      "fontSizes": [
+        { "slug": "small", "name": "Klein", "size": "15px" },
+        { "slug": "medium", "name": "Normal", "size": "17px" },
+        { "slug": "large", "name": "Groß", "size": "20px" },
+        { "slug": "x-large", "name": "Überschrift", "size": "clamp(32px, 4.4vw, 52px)", "fluid": false },
+        { "slug": "xx-large", "name": "Titel", "size": "clamp(44px, 7.2vw, 92px)", "fluid": false }
+      ],
+      "fontFamilies": [
+        {
+          "slug": "display",
+          "name": "Bricolage Grotesque",
+          "fontFamily": "\"Bricolage Grotesque\", \"Arial Black\", system-ui, sans-serif",
+          "fontFace": [
+            { "fontFamily": "Bricolage Grotesque", "fontWeight": "500", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/bricolage-grotesque-latin-500-normal.woff2"] },
+            { "fontFamily": "Bricolage Grotesque", "fontWeight": "700", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/bricolage-grotesque-latin-700-normal.woff2"] },
+            { "fontFamily": "Bricolage Grotesque", "fontWeight": "800", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/bricolage-grotesque-latin-800-normal.woff2"] }
+          ]
+        },
+        {
+          "slug": "body",
+          "name": "Instrument Sans",
+          "fontFamily": "\"Instrument Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+          "fontFace": [
+            { "fontFamily": "Instrument Sans", "fontWeight": "400", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/instrument-sans-latin-400-normal.woff2"] },
+            { "fontFamily": "Instrument Sans", "fontWeight": "500", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/instrument-sans-latin-500-normal.woff2"] },
+            { "fontFamily": "Instrument Sans", "fontWeight": "600", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/instrument-sans-latin-600-normal.woff2"] },
+            { "fontFamily": "Instrument Sans", "fontWeight": "700", "fontStyle": "normal", "fontDisplay": "swap", "src": ["file:./assets/fonts/instrument-sans-latin-700-normal.woff2"] }
+          ]
+        }
+      ]
+    }
+  },
+  "styles": {
+    "color": { "background": "var(--fz-bg)", "text": "var(--fz-ink)" },
+    "typography": { "fontFamily": "var(--wp--preset--font-family--body)", "fontSize": "var(--wp--preset--font-size--medium)", "lineHeight": "1.55" },
+    "spacing": { "blockGap": "1.25rem" },
+    "elements": {
+      "heading": { "typography": { "fontFamily": "var(--wp--preset--font-family--display)", "fontWeight": "800", "lineHeight": "1.05" } },
+      "h1": { "typography": { "fontSize": "var(--wp--preset--font-size--xx-large)" } },
+      "h2": { "typography": { "fontSize": "var(--wp--preset--font-size--x-large)" } },
+      "h3": { "typography": { "fontSize": "24px" } },
+      "link": { "color": { "text": "inherit" } },
+      "button": {
+        "color": { "background": "var(--fz-ink-fixed)", "text": "var(--fz-sun)" },
+        "border": { "radius": "999px" },
+        "typography": { "fontWeight": "700", "fontSize": "15px" },
+        "spacing": { "padding": { "top": "10px", "bottom": "10px", "left": "18px", "right": "18px" } }
+      }
+    }
+  },
+  "templateParts": [
+    { "name": "header", "title": "Kopfzeile", "area": "header" },
+    { "name": "footer", "title": "Fußzeile", "area": "footer" }
+  ],
+  "customTemplates": [
+    { "name": "page-wide", "title": "Seite ohne Titel (breit)", "postTypes": ["page"] }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/event-badge",
+  "title": "Event-Hinweis",
+  "category": "widgets",
+  "icon": "megaphone",
+  "description": "Kleines Schild mit dem aktuell wichtigsten Event und Countdown.",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

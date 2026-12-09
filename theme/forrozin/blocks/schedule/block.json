@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/schedule",
+  "title": "Terminplan",
+  "category": "widgets",
+  "icon": "calendar-alt",
+  "description": "Nächste Termine und Wochenplan aller Kursreihen und Events, mit Level-Filter. Die Daten kommen aus \"Kurse\" und \"Events & Festivals\".",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

@@ -1,0 +1,81 @@
+// Checks the date logic in theme/forrozin/assets/js/schedule.js for the five demo dates.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const src = readFileSync(new URL('../theme/forrozin/assets/js/schedule.js', import.meta.url), 'utf8');
+const ctx = {};
+runInNewContext(src, ctx);
+const { core } = ctx.FZ;
+
+const TUE = ['2026-11-03', '2026-11-10', '2026-11-17', '2026-11-24', '2026-12-01', '2026-12-08', '2026-12-15'];
+const THU = ['2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26', '2026-12-03', '2026-12-10', '2026-12-15'];
+const mk = (list, extra = {}) => list.map((date) => ({ date, ...(extra[date] || {}) }));
+
+const data = {
+  courses: [
+    { id: 'm2', day: 'tue', start: '20:00', end: '21:00', name: 'Forró Mittelstufe 2', who: 'mit Marina', place: 'E-Werk', venue: 'E-Werk', lv: '4', dates: mk(TUE) },
+    { id: 'b2', day: 'thu', start: '19:00', end: '20:00', name: 'Forró Basics 2', who: 'mit Isa & Fabi', place: 'Tanzhalle · Saal 4', venue: 'Tanzhalle', lv: '2', dates: mk(THU, { '2026-11-19': { cancel: 'nur Basics 1' } }) },
+    { id: 'b1', day: 'thu', start: '20:00', end: '21:15', name: 'Forró Basics 1', who: 'mit Isa & Fabi', place: 'Tanzhalle · Saal 1', venue: 'Tanzhalle', lv: '1', starter: true, dates: mk(THU, { '2026-11-26': { swap: 'Pre-Party-Workshop' } }) },
+    { id: 'ft', day: 'tue', start: '22:15', end: '24:00', name: 'Freies Tanzen', who: 'offen für alle', place: 'E-Werk', venue: 'E-Werk', lv: 'all', dates: mk(TUE) },
+  ],
+  specials: [
+    { id: 'festival', style: 'festival', title: 'Forrózin Freiburg Festival', when: '27.–29.11.', announce: '2026-10-30', promote: '2026-11-20', countFrom: '2026-11-27', end: '2026-11-29', soldOut: true,
+      entries: [
+        { date: '2026-11-26', time: '20:00–01:00', name: 'Festival-Pre-Party', who: '', place: 'Tanzhalle' },
+        { date: '2026-11-27', time: '20:00–03:00', name: 'Festival: Freitagsparty', who: '', place: 'Tanzhalle' },
+      ] },
+    { id: 'xmas', style: 'feier', title: 'Workshop & Weihnachtsfeier', when: 'Di 22.12. · E-Werk', announce: '2026-12-04', promote: '2026-12-15', countFrom: '2026-12-22', end: '2026-12-22', soldOut: false,
+      entries: [
+        { date: '2026-12-22', time: '20:00–21:30', name: 'Open-Level-Workshop', who: '', place: 'E-Werk' },
+        { date: '2026-12-22', time: 'ab 21:30', name: 'Freies Tanzen & Weihnachtsfeier', who: '', place: 'E-Werk' },
+      ] },
+  ],
+};
+
+test('22.11.: festival promoted above the classes, a week out', () => {
+  const t = '2026-11-22';
+  assert.deepEqual({ ...core.placement(data, t) }, { festival: 'top', xmas: null });
+  assert.equal(core.badge(data, t).pill, 'In 5 Tagen · ausverkauft');
+  assert.equal(core.nextUpText(data, t), 'In 2 Tagen 24.11. · 20:00–21:00 Forró Mittelstufe 2 · E-Werk');
+  assert.equal(core.seriesOver(data, t), false);
+});
+
+test('27.11.: festival running', () => {
+  const t = '2026-11-27';
+  assert.equal(core.badge(data, t).pill, 'Läuft gerade!');
+  assert.equal(core.nextUpText(data, t), 'Heute 27.11. · 20:00–03:00 Festival: Freitagsparty · Tanzhalle');
+});
+
+test('09.12.: festival retired, Christmas party announced below the classes', () => {
+  const t = '2026-12-09';
+  assert.deepEqual({ ...core.placement(data, t) }, { festival: null, xmas: 'below' });
+  assert.equal(core.badge(data, t).title, 'Workshop & Weihnachtsfeier');
+  assert.equal(core.badge(data, t).pill, 'In 13 Tagen');
+  assert.equal(core.nextUpText(data, t), 'Morgen 10.12. · 19:00–20:00 Forró Basics 2 · Tanzhalle · Saal 4');
+});
+
+test('22.12.: Christmas party on top, series over', () => {
+  const t = '2026-12-22';
+  assert.deepEqual({ ...core.placement(data, t) }, { festival: null, xmas: 'top' });
+  assert.equal(core.badge(data, t).pill, 'Heute!');
+  assert.equal(core.seriesOver(data, t), true);
+});
+
+test('07.01.: nothing left, clean empty state', () => {
+  const t = '2027-01-07';
+  assert.deepEqual({ ...core.placement(data, t) }, { festival: null, xmas: null });
+  assert.equal(core.badge(data, t).title, 'Neue Kursreihe');
+  assert.equal(core.nextUpText(data, t), 'Die nächste Kursreihe wird bald angekündigt');
+});
+
+test('cancelled dates are skipped and progress tracks the join window', () => {
+  const b2 = data.courses[1];
+  assert.equal(core.progress(b2, '2026-11-01').text, 'Startet am 05.11. · erster Termin gratis');
+  assert.equal(core.progress(b2, '2026-11-06').open, true);
+  assert.equal(core.progress(b2, '2026-12-09').text, 'Termin 5 von 6 · Einstieg wieder mit der nächsten Kursreihe');
+  assert.equal(core.matches('2', 'new'), true);
+  assert.equal(core.matches('4', 'new'), false);
+  assert.equal(core.matches('special', 'exp'), true);
+});

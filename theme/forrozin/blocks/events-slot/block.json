@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/events-slot",
+  "title": "Events-Platz",
+  "category": "widgets",
+  "icon": "star-filled",
+  "description": "Zeigt angekündigte Sonder-Events. \"Oben\" zeigt hervorgehobene Events, \"Unten\" alle anderen.",
+  "textdomain": "forrozin",
+  "attributes": {
+    "position": {
+      "type": "string",
+      "default": "below",
+      "enum": [
+        "top",
+        "below"
+      ]
+    }
+  },
+  "supports": {
+    "html": false,
+    "anchor": true
+  },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}
