@@ -132,12 +132,59 @@ foreach ( $courses as $i => $c ) {
 	) );
 }
 
+/* ---------------- flyers (from forrozinfreiburg.de, in demo/flyers) ---------------- */
+function fz_seed_flyer( $file, $title ) {
+	$found = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => '_fz_seed_file', 'meta_value' => $file, 'posts_per_page' => 1, 'fields' => 'ids' ) );
+	if ( $found ) {
+		return (int) $found[0];
+	}
+	$path = __DIR__ . '/flyers/' . $file;
+	if ( ! file_exists( $path ) ) {
+		return 0;
+	}
+	$up = wp_upload_bits( $file, null, file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	if ( ! empty( $up['error'] ) ) {
+		echo 'Flyer ' . esc_html( $file ) . ': ' . esc_html( $up['error'] ) . "\n";
+		return 0;
+	}
+	$id = wp_insert_attachment( array( 'post_title' => $title, 'post_mime_type' => 'image/jpeg', 'post_status' => 'inherit' ), $up['file'] );
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $up['file'] ) );
+	update_post_meta( $id, '_wp_attachment_image_alt', $title );
+	update_post_meta( $id, '_fz_seed_file', $file );
+	return (int) $id;
+}
+
+$fly = function ( $list ) {
+	return array_values( array_filter( array_map( function ( $f ) {
+		return fz_seed_flyer( $f[0], $f[1] );
+	}, $list ) ) );
+};
+$festival_flyers = $fly( array(
+	array( 'festival_november-2026.jpg', 'Flyer: Forrózin Freiburg Festival 27.–29.11.2026' ),
+	array( 'festival_november-2026_schedule-overview.jpg', 'Flyer: Festival-Programm im Überblick' ),
+	array( 'festival_november-2026_parties-00.jpg', 'Flyer: Festival-Partys' ),
+	array( 'festival_november-2026_parties-preparty.jpg', 'Flyer: Pre-Party am 26.11.' ),
+	array( 'festival_november-2026_parties-friday.jpg', 'Flyer: Party am Freitag' ),
+	array( 'festival_november-2026_parties-saturday.jpg', 'Flyer: Party am Samstag' ),
+	array( 'festival_november-2026_parties-sunday.jpg', 'Flyer: Party am Sonntag' ),
+	array( 'festival_november-2026_workshops-00.jpg', 'Flyer: Festival-Workshops' ),
+	array( 'festival_november-2026_workshops-saturday.jpg', 'Flyer: Workshops am Samstag' ),
+	array( 'festival_november-2026_workshops-sunday.jpg', 'Flyer: Workshops am Sonntag' ),
+) );
+$xmas_flyers   = $fly( array( array( '2026-12-22_workshop-weihnachtsfeier.jpg', 'Flyer: Workshop & Weihnachtsfeier am 22.12. im E-Werk' ) ) );
+$series_flyers = $fly( array( array( '2026-11_kursreihen_neu.jpg', 'Flyer: Kursplan November / Dezember 2026' ) ) );
+
+update_option( 'fz_series_label', 'Kursreihe November / Dezember' );
+update_option( 'fz_series_intro', 'Kursreihen mit 7 Terminen, Gafieira-Prática und freies Tanzen. Ausfälle und Sonder-Events sind schon eingetragen.' );
+update_option( 'fz_series_flyers', wp_json_encode( $series_flyers ) );
+
 /* ---------------- special events ---------------- */
 $note = function ( $text ) {
 	return fz_note( $text ) . "\n\n";
 };
 
-$festival = $note( '<b>Event mit Ablaufdatum:</b> Das Festival erscheint 4 Wochen vorher, steht in der Festivalwoche ganz oben und wandert danach von selbst ins Festival-Archiv unter "Neuigkeiten". Das Programm ist Text statt fünf Instagram-Bilder: lesbar auf dem Handy und von Google findbar.' )
+$festival = $note( '<b>Wann steht was oben?</b> Nach der Ankündigung steht das Festival eine Woche ganz oben ("Ticketverkauf läuft"), rutscht dann unter die Kurse und kommt 7 Tage vorher wieder nach oben, wenn das Programm steht. Danach wandert es von selbst ins Archiv. Beides stellt man beim Event ein, probier es oben mit "Datum simulieren". Das Programm ist Text, die Flyer gibt es daneben zum Ansehen und Herunterladen.' )
 	. "<!-- wp:columns {\"className\":\"fz-programme\"} -->\n<div class=\"wp-block-columns fz-programme\">"
 	. fz_seed_day( '2026-11-26', 'Do 26.11.', 'Pre-Party · 20–01 Uhr', array(
 		'<strong>20:00</strong> Open-Level-Workshop <em>Connection and Embrace</em> mit Marina Lehmann, für Basics-1-Teilnehmende gratis',
@@ -166,7 +213,24 @@ $festival = $note( '<b>Event mit Ablaufdatum:</b> Das Festival erscheint 4 Woche
 		'<strong>22:00</strong> DJ Nikolai',
 	) )
 	. "</div>\n<!-- /wp:columns -->\n\n"
-	. fz_seed_p( 'Workshops tagsüber in drei Sälen, alle Details auf der Festival-Seite.' );
+	. fz_seed_p( 'Workshops tagsüber in drei Sälen. Die Workshop-Pläne findest du bei den Flyern.' );
+
+$festival_page = "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Anreise</h2>\n<!-- /wp:heading -->\n\n"
+	. fz_seed_list( array(
+		'<strong>Ort:</strong> Tanzhalle Freiburg, Markgrafenstraße 38',
+		'<strong>Straßenbahn 5</strong> bis Dorfbrunnen oder <strong>Bus 14</strong> bis Markgrafenstraße',
+		'<strong>Nächster Flughafen:</strong> EuroAirport Basel-Mulhouse-Freiburg, von dort mit Flixbus direkt zum Hauptbahnhof Freiburg',
+	) )
+	. "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Übernachten in der Nähe</h2>\n<!-- /wp:heading -->\n\n"
+	. fz_seed_list( array( 'Gästehaus Goethe-Institut, ca. 10 Minuten', 'StayInn Freiburg, Hostel &amp; Gästehaus, ca. 10 Minuten', 'Black Forest Hostel, ca. 30 Minuten' ) )
+	. "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">Pässe weitergeben</h2>\n<!-- /wp:heading -->\n\n"
+	. fz_seed_p( 'Die Festivalpässe sind ausverkauft. Wer einen Pass kaufen oder weitergeben möchte, schreibt an das Orga-Team: Wir prüfen den Pass und übertragen ihn. Bitte keine anderen Wege, es sind Betrüger unterwegs.' );
+/* Only on the event page, not in the homepage section (see .event-details in site.css). */
+$festival .= "<!-- wp:group {\"className\":\"event-details\",\"layout\":{\"type\":\"default\"}} -->
+<div class=\"wp-block-group event-details\">" . $festival_page . "</div>
+<!-- /wp:group -->
+
+";
 
 fz_seed_upsert( 'fz_event', 'festival-2026', array(
 	'post_title'   => 'Forrózin Freiburg Festival',
@@ -179,11 +243,13 @@ fz_seed_upsert( 'fz_event', 'festival-2026', array(
 	'fz_when'         => '27.–29.11. · Pre-Party am 26.11.',
 	'fz_place'        => 'Tanzhalle',
 	'fz_announce'     => '2026-10-30',
-	'fz_promote'      => '2026-11-20',
+	'fz_top_days'     => 7,
+	'fz_top_extra'    => array( array( 'from' => '2026-10-30', 'to' => '2026-11-06', 'label' => 'Ticketverkauf läuft' ) ),
+	'fz_flyers'       => $festival_flyers,
 	'fz_count_from'   => '2026-11-27',
 	'fz_end'          => '2026-11-29',
-	'fz_ticket_url'   => 'https://forrozinfreiburg.de/forrozin-freiburg-festival-november/',
-	'fz_ticket_label' => 'Festival-Infos & Anreise',
+	'fz_ticket_url'   => 'https://pretix.eu/Forrozin/festival-2026/',
+	'fz_ticket_label' => 'Ticket-Shop (ausverkauft)',
 	'fz_sold_out'     => true,
 	'fz_archive'      => true,
 	'fz_entries'      => array(
@@ -194,7 +260,7 @@ fz_seed_upsert( 'fz_event', 'festival-2026', array(
 	),
 ) );
 
-$xmas = $note( '<b>Event mit Ablaufdatum:</b> Erscheint ab der Ankündigung (04.12.) automatisch unter den Kursen, rutscht eine Woche vorher über die Kurse und verschwindet nach dem 22.12. von selbst. Niemand muss daran denken.' )
+$xmas = $note( '<b>Event mit Ablaufdatum:</b> Erscheint ab der Ankündigung (04.12.) automatisch unter den Kursen, steht 7 Tage vorher ganz oben (die Zahl stellt man beim Event ein) und verschwindet nach dem 22.12. von selbst. Niemand muss daran denken.' )
 	. "<!-- wp:columns {\"className\":\"feier-grid\"} -->\n<div class=\"wp-block-columns feier-grid\"><!-- wp:column {\"width\":\"40%\"} -->\n<div class=\"wp-block-column\" style=\"flex-basis:40%\">"
 	. fz_seed_p( '22.12.', 'feier-date' )
 	. fz_seed_p( 'Dienstag im E-Werk<br>Eschholzstraße 77, 1. Stock', 'feier-meta' )
@@ -216,7 +282,9 @@ fz_seed_upsert( 'fz_event', 'weihnachtsfeier-2026', array(
 	'fz_when'       => 'Di 22.12. · E-Werk',
 	'fz_place'      => 'E-Werk',
 	'fz_announce'   => '2026-12-04',
-	'fz_promote'    => '2026-12-15',
+	'fz_top_days'   => 7,
+	'fz_top_extra'  => array(),
+	'fz_flyers'     => $xmas_flyers,
 	'fz_count_from' => '2026-12-22',
 	'fz_end'        => '2026-12-22',
 	'fz_sold_out'   => false,
@@ -229,14 +297,19 @@ fz_seed_upsert( 'fz_event', 'weihnachtsfeier-2026', array(
 
 fz_seed_upsert( 'fz_event', 'community-festival-2026', array(
 	'post_title'   => 'Forrózin Community Festival',
-	'post_excerpt' => 'Unser Community Festival im Mai 2026.',
-	'post_content' => fz_seed_p( 'Das Community Festival fand vom 15. bis 17. Mai 2026 statt. Alle Infos stehen noch auf der <a href="https://forrozinfreiburg.de/forrozin-community-festival-mai/">bisherigen Festival-Seite</a>.' ),
+	'post_excerpt' => 'Ein Festival aus unserer Community für unsere Community, 15.–17. Mai 2026 in der Tanzhalle.',
+	'post_content' => fz_seed_list( array( 'Lokale DJs, Musiker:innen und Lehrende', 'Gemeinnützig und günstiger als sonst', 'Einsteigerfreundlich: für Neue, unsere Community und alle Forrózeir@s, die dazukommen wollen' ) )
+		. fz_seed_p( 'Lerne die Menschen kennen, die diese Community mit Bewegung, Musik und Inspiration füllen, und genieße die gemütliche Forrózin-Atmosphäre.' ),
 	'post_date'    => '2026-04-01 12:00:00',
 ), array(
 	'fz_style'      => 'festival',
 	'fz_when'       => '15.–17.05.2026',
 	'fz_announce'   => '2026-04-01',
-	'fz_promote'    => '2026-05-08',
+	'fz_top_days'   => 7,
+	'fz_top_extra'  => array(),
+	'fz_flyers'     => array(),
+	'fz_ticket_url' => 'https://pretix.eu/Forrozin/community26/',
+	'fz_ticket_label' => 'Ticket-Shop',
 	'fz_count_from' => '2026-05-15',
 	'fz_end'        => '2026-05-17',
 	'fz_archive'    => true,
@@ -268,13 +341,7 @@ $front = fz_seed_upsert( 'page', 'start', array(
 	'post_content' => fz_seed_p( 'Die Startseite wird vom Theme gebaut (Kurse, Events, Neuigkeiten). Dieser Text erscheint nicht.' ),
 ) );
 $news  = fz_seed_upsert( 'page', 'neuigkeiten', array( 'post_title' => 'Neuigkeiten', 'post_content' => '' ) );
-fz_seed_upsert( 'page', 'ueber-uns', array(
-	'post_title'   => 'Über uns',
-	'post_content' => fz_note( '<b>Platzhalter:</b> Hier kommt der Text der bisherigen Seite "Über uns" hin. Seiten wie diese bearbeitet ihr wie ein normales Dokument.' ) . "\n\n"
-		. fz_seed_p( 'Forrózin Freiburg ist die Forró-Community in Freiburg. Wir bieten Kursreihen für Einsteiger:innen und Fortgeschrittene an, laden zum freien Tanzen ein und organisieren eigene Festivals.' )
-		. fz_seed_p( 'Dienstags tanzen wir im E-Werk, donnerstags in der Tanzhalle. Kurzfristige Infos gibt es auf <a href="https://t.me/Forrozin">Telegram</a>.' )
-		. fz_seed_p( '<a href="https://forrozinfreiburg.de/kontakt/">Kontakt</a> · <a href="https://forrozinfreiburg.de/impressum/">Impressum &amp; Datenschutz</a>' ),
-) );
+require __DIR__ . '/pages.php';
 update_option( 'show_on_front', 'page' );
 update_option( 'page_on_front', $front );
 update_option( 'page_for_posts', $news );

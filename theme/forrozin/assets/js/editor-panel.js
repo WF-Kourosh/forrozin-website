@@ -103,17 +103,100 @@
 		);
 	}
 
+	const fmt = ( d ) => ( /^\d{4}-\d{2}-\d{2}$/.test( d || '' ) ? d.slice( 8, 10 ) + '.' + d.slice( 5, 7 ) + '.' : '?' );
+	const addDays = ( d, n ) => {
+		const p = d.split( '-' ).map( Number );
+		const x = new Date( p[ 0 ], p[ 1 ] - 1, p[ 2 ] + n );
+		return x.getFullYear() + '-' + String( x.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( x.getDate() ).padStart( 2, '0' );
+	};
+
+	/* Plain-language preview: "30.10.–06.11. ganz oben (Ticketverkauf läuft) · 07.11.–19.11. unter den Kursen …" */
+	function Timeline( { meta, days, extra } ) {
+		const ok = ( d ) => /^\d{4}-\d{2}-\d{2}$/.test( d || '' );
+		if ( ! ok( meta.fz_announce ) || ! ok( meta.fz_end ) ) {
+			return el( 'p', { style: { margin: 0, color: '#757575' } }, 'Trage "Ankündigen ab" und "Letzter Tag" ein, dann siehst du hier den Ablauf.' );
+		}
+		const ranges = extra.filter( ( r ) => ok( r.from ) && ok( r.to ) ).map( ( r ) => ( { from: r.from, to: r.to, label: r.label || '' } ) );
+		const first = ok( meta.fz_count_from ) ? meta.fz_count_from : meta.fz_end;
+		if ( days > 0 ) ranges.push( { from: addDays( first, -days ), to: meta.fz_end, label: '' } );
+		/* walk day by day and group equal states */
+		const rows = [];
+		for ( let d = meta.fz_announce, guard = 0; d <= meta.fz_end && guard < 400; d = addDays( d, 1 ), guard++ ) {
+			const r = ranges.find( ( x ) => x.from <= d && d <= x.to );
+			const state = r ? 'top' + ( r.label ? ' (' + r.label + ')' : '' ) : 'below';
+			const last = rows[ rows.length - 1 ];
+			if ( last && last.state === state ) last.to = d;
+			else rows.push( { from: d, to: d, state } );
+		}
+		return el( 'ul', { style: { margin: 0, paddingLeft: '18px', display: 'grid', gap: '6px' } },
+			rows.map( ( r, i ) => el( 'li', { key: i },
+				el( 'strong', null, fmt( r.from ) + ( r.to !== r.from ? '–' + fmt( r.to ) : '' ) ),
+				' ' + ( r.state === 'below' ? 'unter den Kursen' : 'ganz oben' + r.state.slice( 3 ) )
+			) ).concat( [ el( 'li', { key: 'end' }, el( 'strong', null, 'ab ' + fmt( addDays( meta.fz_end, 1 ) ) ), ' im Archiv' ) ] )
+		);
+	}
+
+	/* Flyer picker using the media library. */
+	function FlyerPicker( { ids, onChange } ) {
+		const MediaUpload = wp.blockEditor && wp.blockEditor.MediaUpload;
+		const media = useSelect( ( s ) => ids.map( ( id ) => s( 'core' ).getMedia( id ) ), [ ids.join( ',' ) ] );
+		return el( 'div', { style: { display: 'grid', gap: '10px' } },
+			el( 'p', { style: { margin: 0 } }, 'Die Flyer, die ihr für Telegram und Instagram macht. Die ersten zwei erscheinen auf der Startseite, alle auf der Event-Seite, zum Ansehen und Herunterladen.' ),
+			el( 'div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' } },
+				media.map( ( m, i ) => m
+					? el( 'img', { key: ids[ i ], src: ( m.media_details && m.media_details.sizes && m.media_details.sizes.thumbnail ? m.media_details.sizes.thumbnail.source_url : m.source_url ), alt: '', style: { width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: '4px' } } )
+					: el( 'span', { key: ids[ i ] || i }, '…' ) )
+			),
+			MediaUpload ? el( MediaUpload, {
+				allowedTypes: [ 'image' ], multiple: true, gallery: false, value: ids,
+				onSelect: ( items ) => onChange( items.map( ( m ) => m.id ) ),
+				render: ( { open } ) => el( C.Button, { variant: 'secondary', onClick: open }, ids.length ? 'Flyer ändern' : 'Flyer auswählen oder hochladen' ),
+			} ) : null,
+			ids.length ? el( C.Button, { variant: 'link', isDestructive: true, onClick: () => onChange( [] ) }, 'Alle Flyer entfernen' ) : null
+		);
+	}
+
 	function EventPanel() {
 		const { meta, set } = useMeta();
 		const entries = parseList( meta.fz_entries );
+		const extra = parseList( meta.fz_top_extra );
+		const days = meta.fz_top_days === undefined || meta.fz_top_days === null || meta.fz_top_days === '' ? 7 : Number( meta.fz_top_days );
 		return el( Fragment, null,
 			el( Panel, { name: 'fz-event-when', title: 'Event: Startseite', initialOpen: true },
 				el( 'div', { style: { display: 'grid', gap: '10px' } },
 					el( 'p', { style: { margin: 0 } }, 'Die Startseite richtet sich nach diesen Daten. Danach musst du nichts mehr tun.' ),
-					Text( 'Ankündigen ab', meta.fz_announce, ( v ) => set( 'fz_announce', v ), { type: 'date', help: 'Ab dann erscheint das Event unter den Kursen.' } ),
-					Text( 'Hervorheben ab', meta.fz_promote, ( v ) => set( 'fz_promote', v ), { type: 'date', help: 'Ab dann steht es ganz oben, über den Kursen.' } ),
-					Text( 'Countdown bis', meta.fz_count_from, ( v ) => set( 'fz_count_from', v ), { type: 'date', help: 'Erster Haupttag, für "In 5 Tagen".' } ),
+					Text( 'Ankündigen ab', meta.fz_announce, ( v ) => set( 'fz_announce', v ), { type: 'date', help: 'Ab dann erscheint das Event auf der Startseite (unter den Kursen).' } ),
+					Text( 'Erster Tag', meta.fz_count_from, ( v ) => set( 'fz_count_from', v ), { type: 'date', help: 'Für den Countdown "In 5 Tagen".' } ),
 					Text( 'Letzter Tag', meta.fz_end, ( v ) => set( 'fz_end', v ), { type: 'date', help: 'Danach wandert es automatisch ins Archiv.' } ),
+					el( C.__experimentalNumberControl || C.TextControl, {
+						label: 'Ganz oben: wie viele Tage vorher?', type: 'number', min: 0, max: 60, value: days, __next40pxDefaultSize: true,
+						help: 'Ab dann steht das Event über den Kursen, bis zum letzten Tag. 0 = nie automatisch.',
+						onChange: ( v ) => set( 'fz_top_days', Math.max( 0, parseInt( v, 10 ) || 0 ) ),
+					} )
+				)
+			),
+			el( Panel, { name: 'fz-event-top', title: 'Zusätzlich ganz oben (' + extra.length + ')', initialOpen: extra.length > 0 },
+				el( 'p', { style: { marginTop: 0 } }, 'Für Zeiten, in denen das Event schon früher nach oben soll, z. B. eine Woche ab Ticketverkauf. Der Text erscheint dann statt des Countdowns.' ),
+				el( RowList, {
+					rows: extra,
+					onChange: ( v ) => set( 'fz_top_extra', JSON.stringify( v ) ),
+					addLabel: '+ Zeitraum hinzufügen',
+					newRow: () => ( { from: '', to: '', label: '' } ),
+					fields: [
+						{ key: 'from', label: 'Von', type: 'date' },
+						{ key: 'to', label: 'Bis', type: 'date' },
+						{ key: 'label', label: 'Text auf dem Schild', placeholder: 'z. B. Ticketverkauf läuft' },
+					],
+				} )
+			),
+			el( Panel, { name: 'fz-event-timeline', title: 'So erscheint es auf der Startseite', initialOpen: true },
+				el( Timeline, { meta, days, extra } )
+			),
+			el( Panel, { name: 'fz-event-flyers', title: 'Flyer', initialOpen: true },
+				el( FlyerPicker, { ids: parseList( meta.fz_flyers ), onChange: ( ids ) => set( 'fz_flyers', JSON.stringify( ids ) ) } )
+			),
+			el( Panel, { name: 'fz-event-details', title: 'Event: Angaben', initialOpen: false },
+				el( 'div', { style: { display: 'grid', gap: '10px' } },
 					Text( 'Kurztext "Wann"', meta.fz_when, ( v ) => set( 'fz_when', v ), { help: 'z. B. 27.–29.11. · Pre-Party am 26.11.' } ),
 					Text( 'Ort', meta.fz_place, ( v ) => set( 'fz_place', v ) ),
 					Text( 'Überzeile', meta.fz_eyebrow, ( v ) => set( 'fz_eyebrow', v ), { help: 'z. B. Forrózin Freiburg Festival 2026' } ),

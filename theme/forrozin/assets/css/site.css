@@ -304,3 +304,49 @@ body.show-notes .note, .note.is-editor { display: block; }
 .sec-head > .wp-block-group { margin: 0; }
 .sec-head > p { margin: 0; }
 @media (max-width: 781px) { .news-grid { grid-template-columns: 1fr !important; } }
+
+/* ---------- flyers ---------- */
+.flyers { display: grid; gap: 14px; align-content: start; }
+.flyer { margin: 0; display: grid; gap: 6px; }
+.flyer-img { display: block; border-radius: 12px; overflow: hidden; border: 2px solid var(--fz-ink-fixed); box-shadow: 4px 4px 0 var(--fz-ink-fixed); background: var(--fz-surface); transition: transform .15s; }
+.flyer-img:hover { transform: translate(-2px, -2px); }
+.flyer-img img { display: block; width: 100%; height: auto; }
+.flyer figcaption { font-size: 13px; font-weight: 700; }
+.flyer figcaption a { color: inherit; text-underline-offset: 3px; }
+.flyer-more { font-size: 14px; }
+.fz-event-grid.has-flyers { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 32px; align-items: start; }
+.fz-event--feier .flyer-img { border-color: var(--fz-sun); box-shadow: 4px 4px 0 var(--fz-sun); }
+.fz-event--feier .flyer figcaption, .fz-event--feier .flyer-more { color: var(--fz-sun); }
+@media (max-width: 860px) {
+  .fz-event-grid.has-flyers { grid-template-columns: 1fr; }
+  .fz-event-grid .flyers { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+.flyers.is-gallery { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+.flyer-gallery { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--fz-line); }
+.flyer-gallery h2 { font-size: clamp(28px, 3.6vw, 40px); }
+.flyer-gallery .muted { color: var(--fz-muted); margin: 6px 0 20px; }
+.series-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 28px; }
+.series-head h2 { font-size: clamp(32px, 4.4vw, 52px); font-weight: 800; }
+.series-head .sec-intro { margin-bottom: 0; }
+.series-head .flyers.is-compact { width: 150px; flex: none; transform: rotate(2deg); }
+@media (max-width: 600px) { .series-head .flyers.is-compact { width: 110px; } }
+.flyer-dialog { border: 0; padding: 0; background: transparent; max-width: min(92vw, 720px); max-height: 92vh; }
+.flyer-dialog::backdrop { background: rgba(10, 20, 14, .82); }
+.flyer-dialog img { display: block; max-width: 100%; max-height: calc(92vh - 72px); margin: 0 auto; border-radius: 12px; }
+.flyer-dialog-bar { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
+.flyer-dialog-bar .btn:not(.btn-ink) { background: var(--fz-bg); color: var(--fz-ink); border-color: var(--fz-bg); }
+
+/* ---------- content pages ---------- */
+.page-wrap .wp-block-post-content h2 { font-size: clamp(26px, 3.2vw, 36px); margin-top: 40px; }
+.page-wrap .wp-block-post-content h3 { font-size: 22px; margin-top: 28px; }
+.page-wrap .wp-block-post-content a { color: var(--fz-mata); text-underline-offset: 3px; }
+.page-wrap .wp-block-post-content p, .page-wrap .wp-block-post-content li { line-height: 1.6; }
+.info-cards { gap: 16px !important; }
+.info-cards > .wp-block-column { background: var(--fz-surface); border: 1px solid var(--fz-line); border-radius: 16px; padding: 18px 20px; }
+.info-cards h3 { margin-top: 0 !important; }
+.callout { background: var(--fz-sun-soft); border-radius: 14px; padding: 16px 20px; }
+.page-wrap .wp-block-post-content .link-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.page-wrap .wp-block-post-content .link-list li { padding: 10px 14px; border: 1px solid var(--fz-line); border-radius: 12px; background: var(--fz-surface); }
+.page-wrap .wp-block-post-content .wp-block-columns + .wp-block-columns { margin-top: 16px; }
+/* Long event details (Anreise, Übernachten …) only on the event page, not on the homepage. */
+.fz-event .event-details { display: none; }

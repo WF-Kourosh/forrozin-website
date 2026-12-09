@@ -25,7 +25,7 @@ if ( $live ) {
 	$href  = '#' . $s['id'];
 	$title = $s['title'];
 	$when  = $s['when'];
-	$pill  = fz_pill_text( $s, $today ) . ( $s['soldOut'] && $today < $s['countFrom'] ? ' · ausverkauft' : '' );
+	$pill  = fz_status_text( $s, $today, 'badge' );
 } else {
 	$href  = 'https://t.me/Forrozin';
 	$title = 'Neue Kursreihe';

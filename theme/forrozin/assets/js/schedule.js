@@ -25,7 +25,17 @@
 			return '';
 		},
 		visible: ( s, today ) => s.announce <= today && today <= s.end,
-		promoted: ( s, today ) => s.announce <= today && today <= s.end && today >= s.promote,
+		/* The top period containing today (from "X Tage vorher" or an extra period), or null. */
+		topRange: ( s, today ) => ( s.top || [] ).find( ( r ) => r.from <= today && today <= r.to ) || null,
+		promoted: ( s, today ) => s.announce <= today && today <= s.end && !! core.topRange( s, today ),
+		/* Status text: a labelled top period ("Ticketverkauf läuft") wins over the countdown. */
+		status( s, today, where ) {
+			const r = core.topRange( s, today );
+			if ( r && r.label ) return r.label;
+			const p = core.pill( s, today );
+			if ( s.soldOut && today < s.countFrom ) return where === 'badge' ? p + ' · ausverkauft' : 'Pässe ausverkauft · ' + p;
+			return p;
+		},
 		pill( s, today ) {
 			const n = daysBetween( today, s.countFrom );
 			if ( n > 1 ) return 'In ' + n + ' Tagen';
@@ -63,7 +73,7 @@
 				.sort( ( a, b ) => ( core.promoted( b, today ) - core.promoted( a, today ) ) || ( a.countFrom < b.countFrom ? -1 : 1 ) );
 			const s = live[ 0 ];
 			if ( ! s ) return { href: 'https://t.me/Forrozin', title: 'Neue Kursreihe', when: 'Termine werden bald angekündigt', pill: 'Auf Telegram folgen' };
-			return { href: '#' + s.id, title: s.title, when: s.when, pill: core.pill( s, today ) + ( s.soldOut && today < s.countFrom ? ' · ausverkauft' : '' ) };
+			return { href: '#' + s.id, title: s.title, when: s.when, pill: core.status( s, today, 'badge' ) };
 		},
 		/* Where each special event goes: 'top', 'below' or null (hidden). */
 		placement( data, today ) {
@@ -89,6 +99,31 @@
 	if ( typeof document === 'undefined' ) return;
 
 	/* ---------------- DOM ---------------- */
+
+	/* Flyer viewer: works on every page, also without schedule data. */
+	document.addEventListener( 'click', ( ev ) => {
+		const a = ev.target.closest && ev.target.closest( '[data-fz-flyer]' );
+		if ( ! a || ev.metaKey || ev.ctrlKey || ev.shiftKey || typeof HTMLDialogElement === 'undefined' ) return;
+		ev.preventDefault();
+		let dlg = document.getElementById( 'fz-flyer-dialog' );
+		if ( ! dlg ) {
+			dlg = document.createElement( 'dialog' );
+			dlg.id = 'fz-flyer-dialog';
+			dlg.className = 'flyer-dialog';
+			dlg.innerHTML = '<img alt=""><div class="flyer-dialog-bar"><a class="btn btn-ink" download>Flyer herunterladen</a><button type="button" class="btn">Schließen</button></div>';
+			dlg.querySelector( 'button' ).addEventListener( 'click', () => dlg.close() );
+			dlg.addEventListener( 'click', ( e ) => { if ( e.target === dlg ) dlg.close(); } );
+			document.body.appendChild( dlg );
+		}
+		const img = a.querySelector( 'img' );
+		dlg.querySelector( 'img' ).src = a.href;
+		dlg.querySelector( 'img' ).alt = img ? img.alt : '';
+		const dl = dlg.querySelector( 'a' );
+		dl.href = a.href;
+		dl.setAttribute( 'download', a.dataset.download || '' );
+		dlg.showModal();
+	} );
+
 	const dataEl = document.getElementById( 'fz-data' );
 	if ( ! dataEl ) return;
 	let data;
@@ -178,7 +213,7 @@
 		} );
 		data.specials.forEach( ( s ) => {
 			const pill = $( '[data-fz-pill="' + s.id + '"]' );
-			if ( pill ) pill.textContent = ( s.soldOut && state.today < s.countFrom ? 'Pässe ausverkauft · ' : '' ) + core.pill( s, state.today );
+			if ( pill ) pill.textContent = core.status( s, state.today, 'section' );
 		} );
 		/* Programme columns carry a class like "fz-day-2026-11-26" (set in the editor under "Erweitert"). */
 		$$( '[class*="fz-day-"]' ).forEach( ( d ) => {

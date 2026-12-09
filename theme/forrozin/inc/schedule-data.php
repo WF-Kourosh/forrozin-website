@@ -115,20 +115,35 @@ function fz_special_from_post( $post ) {
 	$end      = (string) $m( 'fz_end' );
 	$count    = (string) $m( 'fz_count_from' );
 	$announce = (string) $m( 'fz_announce' );
-	$promote  = (string) $m( 'fz_promote' );
 	$first    = $entries ? $entries[0]['date'] : $end;
+	$count    = $count ? $count : $first;
+	$end      = $end ? $end : $first;
+
+	/* When the event sits at the top: "X days before" until the last day, plus optional extra periods. */
+	$top  = array();
+	$days = '' === (string) $m( 'fz_top_days' ) ? 7 : (int) $m( 'fz_top_days' );
+	if ( $days > 0 && $count ) {
+		$top[] = array( 'from' => gmdate( 'Y-m-d', strtotime( $count . ' 12:00:00' ) - $days * DAY_IN_SECONDS ), 'to' => $end, 'label' => '' );
+	}
+	foreach ( fz_json_list( $m( 'fz_top_extra' ) ) as $row ) {
+		if ( empty( $row['from'] ) || empty( $row['to'] ) ) {
+			continue;
+		}
+		$top[] = array( 'from' => (string) $row['from'], 'to' => (string) $row['to'], 'label' => isset( $row['label'] ) ? trim( (string) $row['label'] ) : '' );
+	}
 	return array(
 		'id'        => $post->post_name,
 		'title'     => fz_plain_title( $post ),
 		'when'      => (string) $m( 'fz_when' ),
 		'style'     => (string) $m( 'fz_style' ),
 		'announce'  => $announce ? $announce : $first,
-		'promote'   => $promote ? $promote : $first,
-		'countFrom' => $count ? $count : $first,
-		'end'       => $end ? $end : $first,
+		'top'       => $top,
+		'countFrom' => $count,
+		'end'       => $end,
 		'soldOut'   => (bool) $m( 'fz_sold_out' ),
 		'archive'   => (bool) $m( 'fz_archive' ),
 		'url'       => get_permalink( $post ),
+		'flyers'    => fz_flyers_data( fz_json_list( $m( 'fz_flyers' ) ), $post ),
 		'entries'   => $entries,
 	);
 }
@@ -171,8 +186,45 @@ function fz_visible( $s, $today ) {
 	return $s['announce'] <= $today && $today <= $s['end'];
 }
 
+/** The top period that contains $today, or null. */
+function fz_top_range( $s, $today ) {
+	foreach ( $s['top'] as $r ) {
+		if ( $r['from'] <= $today && $today <= $r['to'] ) {
+			return $r;
+		}
+	}
+	return null;
+}
+
 function fz_promoted( $s, $today ) {
-	return fz_visible( $s, $today ) && $today >= $s['promote'];
+	return fz_visible( $s, $today ) && null !== fz_top_range( $s, $today );
+}
+
+/** Flyers as plain data: attachment IDs to image URLs. Falls back to the featured image. */
+function fz_flyers_data( $ids, $post = null ) {
+	$ids = array_filter( array_map( 'intval', (array) $ids ) );
+	if ( ! $ids && $post && has_post_thumbnail( $post ) ) {
+		$ids = array( (int) get_post_thumbnail_id( $post ) );
+	}
+	$out = array();
+	foreach ( $ids as $id ) {
+		$full  = wp_get_attachment_image_src( $id, 'full' );
+		$thumb = wp_get_attachment_image_src( $id, 'medium_large' );
+		if ( ! $full ) {
+			continue;
+		}
+		$alt   = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
+		$out[] = array(
+			'id'    => $id,
+			'full'  => $full[0],
+			'w'     => (int) $full[1],
+			'h'     => (int) $full[2],
+			'thumb' => $thumb ? $thumb[0] : $full[0],
+			'alt'   => '' !== $alt ? $alt : get_the_title( $id ),
+			'file'  => basename( (string) get_attached_file( $id ) ),
+		);
+	}
+	return $out;
 }
 
 /** Every dated entry (course sessions and event entries), sorted by date and time. */

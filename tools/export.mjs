@@ -43,7 +43,10 @@ async function startWordPress() {
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
   child.stderr.on('data', (d) => { out += d; });
-  const ok = await waitFor(ORIGIN + '/', 240000);
+  // Playground answers HTTP before the blueprint (seed) has finished; wait for its "Ready!" line.
+  const until = Date.now() + 240000;
+  while (!out.includes('Ready!') && child.exitCode === null && Date.now() < until) await new Promise((r) => setTimeout(r, 500));
+  const ok = out.includes('Ready!') && await waitFor(ORIGIN + '/', 30000);
   if (!ok) {
     child.kill();
     throw new Error('WordPress did not start within 4 minutes.\n' + out.slice(-3000));

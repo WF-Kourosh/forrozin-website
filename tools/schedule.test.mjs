@@ -21,18 +21,34 @@ const data = {
     { id: 'ft', day: 'tue', start: '22:15', end: '24:00', name: 'Freies Tanzen', who: 'offen für alle', place: 'E-Werk', venue: 'E-Werk', lv: 'all', dates: mk(TUE) },
   ],
   specials: [
-    { id: 'festival', style: 'festival', title: 'Forrózin Freiburg Festival', when: '27.–29.11.', announce: '2026-10-30', promote: '2026-11-20', countFrom: '2026-11-27', end: '2026-11-29', soldOut: true,
+    { id: 'festival', style: 'festival', title: 'Forrózin Freiburg Festival', when: '27.–29.11.', announce: '2026-10-30', countFrom: '2026-11-27', end: '2026-11-29', soldOut: true,
+      // on top for a week after the announcement (ticket sale), then again 7 days before
+      top: [{ from: '2026-11-20', to: '2026-11-29', label: '' }, { from: '2026-10-30', to: '2026-11-06', label: 'Ticketverkauf läuft' }],
       entries: [
         { date: '2026-11-26', time: '20:00–01:00', name: 'Festival-Pre-Party', who: '', place: 'Tanzhalle' },
         { date: '2026-11-27', time: '20:00–03:00', name: 'Festival: Freitagsparty', who: '', place: 'Tanzhalle' },
       ] },
-    { id: 'xmas', style: 'feier', title: 'Workshop & Weihnachtsfeier', when: 'Di 22.12. · E-Werk', announce: '2026-12-04', promote: '2026-12-15', countFrom: '2026-12-22', end: '2026-12-22', soldOut: false,
+    { id: 'xmas', style: 'feier', title: 'Workshop & Weihnachtsfeier', when: 'Di 22.12. · E-Werk', announce: '2026-12-04', countFrom: '2026-12-22', end: '2026-12-22', soldOut: false,
+      top: [{ from: '2026-12-15', to: '2026-12-22', label: '' }],
       entries: [
         { date: '2026-12-22', time: '20:00–21:30', name: 'Open-Level-Workshop', who: '', place: 'E-Werk' },
         { date: '2026-12-22', time: 'ab 21:30', name: 'Freies Tanzen & Weihnachtsfeier', who: '', place: 'E-Werk' },
       ] },
   ],
 };
+
+test('01.11.: festival just announced, on top with its own label', () => {
+  const t = '2026-11-01';
+  assert.deepEqual({ ...core.placement(data, t) }, { festival: 'top', xmas: null });
+  assert.equal(core.badge(data, t).pill, 'Ticketverkauf läuft');
+  assert.equal(core.status(data.specials[0], t, 'section'), 'Ticketverkauf läuft');
+});
+
+test('12.11.: festival announced but out of focus, below the classes', () => {
+  const t = '2026-11-12';
+  assert.deepEqual({ ...core.placement(data, t) }, { festival: 'below', xmas: null });
+  assert.equal(core.status(data.specials[0], t, 'section'), 'Pässe ausverkauft · In 15 Tagen');
+});
 
 test('22.11.: festival promoted above the classes, a week out', () => {
   const t = '2026-11-22';

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/series-head",
+  "title": "Kursreihe: Überschrift & Flyer",
+  "category": "widgets",
+  "icon": "calendar-alt",
+  "description": "Überschrift der Kurs-Sektion mit Zeitraum, Kurztext und Flyer. Text und Flyer stellt ihr unter Kurse → Kursreihe & Flyer ein.",
+  "textdomain": "forrozin",
+  "attributes": {},
+  "supports": { "html": false },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

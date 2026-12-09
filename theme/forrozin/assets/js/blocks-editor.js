@@ -10,7 +10,7 @@
 		return el( 'div', blockProps, el( SSR, { block: name, attributes: props.attributes } ) );
 	};
 
-	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive' ].forEach( ( name ) => {
+	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive', 'fz/series-head' ].forEach( ( name ) => {
 		wp.blocks.registerBlockType( name, { edit: preview( name ), save: () => null } );
 	} );
 
@@ -35,6 +35,35 @@
 					icon: 'star-filled',
 					label: props.attributes.position === 'top' ? 'Events-Platz oben' : 'Events-Platz unten',
 					instructions: 'Hier erscheinen Sonder-Events automatisch nach ihren Daten. Bearbeiten unter "Events & Festivals".',
+				} )
+			);
+		},
+		save: () => null,
+	} );
+
+	wp.blocks.registerBlockType( 'fz/flyers', {
+		edit( props ) {
+			const blockProps = useBlockProps();
+			return el( 'div', blockProps,
+				el( InspectorControls, null,
+					el( PanelBody, { title: 'Flyer' },
+						el( SelectControl, {
+							label: 'Welche Flyer?',
+							value: props.attributes.source,
+							options: [
+								{ label: 'Flyer dieses Events', value: 'post' },
+								{ label: 'Flyer der aktuellen Kursreihe', value: 'series' },
+							],
+							onChange: ( source ) => props.setAttributes( { source } ),
+						} )
+					)
+				),
+				el( Placeholder, {
+					icon: 'format-gallery',
+					label: 'Flyer',
+					instructions: props.attributes.source === 'series'
+						? 'Zeigt die Flyer der Kursreihe (Kurse → Kursreihe & Flyer).'
+						: 'Zeigt die Flyer, die in der Seitenleiste unter "Flyer" ausgewählt sind.',
 				} )
 			);
 		},

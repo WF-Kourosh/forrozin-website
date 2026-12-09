@@ -45,7 +45,7 @@ $inst = function ( $slug, $name, $text ) {
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p><a class="textlink" href="<?php echo esc_url( home_url( '/ueber-uns/' ) ); ?>">Mehr über uns</a></p>
+<p><a class="textlink" href="<?php echo esc_url( home_url( '/forro/' ) ); ?>">Mehr über Forró</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 

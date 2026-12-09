@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "fz/flyers",
+  "title": "Flyer",
+  "category": "media",
+  "icon": "format-gallery",
+  "description": "Zeigt die Flyer dieses Events oder der aktuellen Kursreihe, zum Ansehen und Herunterladen.",
+  "textdomain": "forrozin",
+  "attributes": { "source": { "type": "string", "default": "post", "enum": [ "post", "series" ] } },
+  "usesContext": [ "postId", "postType" ],
+  "supports": { "html": false, "anchor": true },
+  "editorScript": "forrozin-blocks-editor",
+  "render": "file:./render.php"
+}

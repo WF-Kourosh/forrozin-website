@@ -19,7 +19,9 @@ $live = get_option( 'fz_live_demo_url', '' );
 			<label for="fz-sim">Datum simulieren:</label>
 			<select id="fz-sim" data-fz="sim">
 				<option value="">Heute (echtes Datum)</option>
-				<option value="2026-11-22">22.11. · eine Woche vor dem Festival</option>
+				<option value="2026-11-01">01.11. · Festival angekündigt, Ticketverkauf</option>
+				<option value="2026-11-12">12.11. · Festival angekündigt, Kurse oben</option>
+				<option value="2026-11-22">22.11. · Programm steht, Festival wieder oben</option>
 				<option value="2026-11-27">27.11. · Festival läuft</option>
 				<option value="2026-12-09">09.12. · Kursreihe läuft</option>
 				<option value="2026-12-22">22.12. · Weihnachtsfeier</option>

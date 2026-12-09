@@ -10,19 +10,11 @@
 ?>
 <!-- wp:group {"tagName":"section","align":"full","anchor":"kurse","className":"block-sec","layout":{"type":"default"}} -->
 <section id="kurse" class="wp-block-group alignfull block-sec"><!-- wp:group {"className":"wrap","layout":{"type":"default"}} -->
-<div class="wp-block-group wrap"><?php echo fz_note( '<b>Eine Terminliste für alles:</b> "Als Nächstes" oben, die Terminliste, die Datums-Chips, die Fortschrittsanzeige und das Event-Hinweis im Foto kommen alle aus denselben Einträgen unter "Kurse" und "Events &amp; Festivals". Termin einmal eintragen, überall richtig. Probier oben "Datum simulieren" aus.' ); // phpcs:ignore ?>
+<div class="wp-block-group wrap"><?php echo fz_note( '<b>Eine Terminliste für alles:</b> "Als Nächstes" oben, die Terminliste, die Datums-Chips, die Fortschrittsanzeige und der Event-Hinweis im Foto kommen alle aus denselben Einträgen unter "Kurse" und "Events &amp; Festivals". Termin einmal eintragen, überall richtig. Probier oben "Datum simulieren" aus.' ); // phpcs:ignore ?>
 
-<!-- wp:paragraph {"className":"eyebrow"} -->
-<p class="eyebrow">Kursreihe November / Dezember</p>
-<!-- /wp:paragraph -->
+<?php echo fz_note( '<b>Flyer integriert:</b> Den Flyer, den ihr ohnehin für Telegram und Instagram macht, ladet ihr einmal unter "Kurse → Kursreihe &amp; Flyer" hoch. Hier kann man ihn groß ansehen und herunterladen. Zeitraum und Kurztext stehen auf derselben Seite.' ); // phpcs:ignore ?>
 
-<!-- wp:heading -->
-<h2 class="wp-block-heading">Kurse &amp; Termine</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph {"className":"sec-intro"} -->
-<p class="sec-intro">Kursreihen mit 7 Terminen, Gafieira-Prática und freies Tanzen. Ausfälle und Sonder-Events sind schon eingetragen.</p>
-<!-- /wp:paragraph -->
+<!-- wp:fz/series-head /-->
 
 <!-- wp:fz/schedule /-->
 

@@ -41,6 +41,41 @@ function fz_pill_text( $s, $today ) {
 	return 'Vorbei';
 }
 
+/**
+ * Full status text for an event. A labelled top period (e.g. "Ticketverkauf läuft") wins over the countdown.
+ * $where is 'section' (pill on the event) or 'badge' (hero badge). Mirrors core.status() in schedule.js.
+ */
+function fz_status_text( $s, $today, $where = 'section' ) {
+	$r = fz_top_range( $s, $today );
+	if ( $r && '' !== $r['label'] ) {
+		return $r['label'];
+	}
+	$pill = fz_pill_text( $s, $today );
+	if ( $s['soldOut'] && $today < $s['countFrom'] ) {
+		return 'badge' === $where ? $pill . ' · ausverkauft' : 'Pässe ausverkauft · ' . $pill;
+	}
+	return $pill;
+}
+
+/** Flyer thumbnails with "Herunterladen" links. schedule.js opens them large on click. */
+function fz_render_flyers( $flyers, $class = '' ) {
+	if ( ! $flyers ) {
+		return '';
+	}
+	$html = '<div class="flyers' . ( $class ? ' ' . esc_attr( $class ) : '' ) . '">';
+	foreach ( $flyers as $f ) {
+		$html .= '<figure class="flyer"><a class="flyer-img" href="' . esc_url( $f['full'] ) . '" data-fz-flyer data-download="' . esc_attr( $f['file'] ) . '">'
+			. '<img src="' . esc_url( $f['thumb'] ) . '" alt="' . esc_attr( $f['alt'] ) . '" width="' . (int) $f['w'] . '" height="' . (int) $f['h'] . '" loading="lazy" decoding="async"></a>'
+			. '<figcaption><a href="' . esc_url( $f['full'] ) . '" download="' . esc_attr( $f['file'] ) . '">Flyer herunterladen</a></figcaption></figure>';
+	}
+	return $html . '</div>';
+}
+
+/** Flyers of the current course series (set under Kurse → Kursreihe & Flyer). */
+function fz_series_flyers() {
+	return fz_flyers_data( fz_json_list( get_option( 'fz_series_flyers', '[]' ) ) );
+}
+
 function fz_event_post( $slug ) {
 	$p = get_posts( array( 'post_type' => 'fz_event', 'name' => $slug, 'posts_per_page' => 1, 'post_status' => 'publish' ) );
 	return $p ? $p[0] : null;
@@ -55,9 +90,11 @@ function fz_render_event_section( $s, $hidden, $today ) {
 	$eyebrow = get_post_meta( $post->ID, 'fz_eyebrow', true );
 	$ticket  = get_post_meta( $post->ID, 'fz_ticket_url', true );
 	$label   = get_post_meta( $post->ID, 'fz_ticket_label', true );
-	$pill    = fz_pill_text( $s, $today );
-	if ( $s['soldOut'] && $today < $s['countFrom'] ) {
-		$pill = 'Pässe ausverkauft · ' . $pill;
+	$pill    = fz_status_text( $s, $today, 'section' );
+	$flyers  = fz_render_flyers( array_slice( $s['flyers'], 0, 2 ) );
+	$more    = count( $s['flyers'] ) - 2;
+	if ( $more > 0 ) {
+		$flyers = substr( $flyers, 0, -6 ) . '<a class="textlink flyer-more" href="' . esc_url( get_permalink( $post ) ) . '#flyer">Alle ' . count( $s['flyers'] ) . ' Flyer ansehen</a></div>';
 	}
 	$style = in_array( $s['style'], array( 'festival', 'feier' ), true ) ? $s['style'] : 'festival';
 
@@ -73,7 +110,10 @@ function fz_render_event_section( $s, $hidden, $today ) {
 				</div>
 				<span class="status-pill" data-fz-pill="<?php echo esc_attr( $s['id'] ); ?>"><?php echo esc_html( $pill ); ?></span>
 			</div>
-			<div class="fz-event-body"><?php echo do_blocks( $post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
+			<div class="fz-event-grid<?php echo $flyers ? ' has-flyers' : ''; ?>">
+				<div class="fz-event-body"><?php echo do_blocks( $post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
+				<?php echo $flyers; // phpcs:ignore -- escaped in fz_render_flyers(). ?>
+			</div>
 			<div class="fest-foot">
 				<?php if ( $ticket ) : ?>
 					<a class="btn btn-event" href="<?php echo esc_url( $ticket ); ?>"><?php echo esc_html( $label ? $label : 'Tickets' ); ?></a>

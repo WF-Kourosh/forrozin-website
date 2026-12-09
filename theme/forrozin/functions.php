@@ -16,6 +16,7 @@ require FZ_DIR . '/inc/meta.php';
 require FZ_DIR . '/inc/schedule-data.php';
 require FZ_DIR . '/inc/blocks.php';
 require FZ_DIR . '/inc/demo-mode.php';
+require FZ_DIR . '/inc/series-settings.php';
 
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'editor-styles' );
@@ -49,7 +50,7 @@ add_action( 'enqueue_block_editor_assets', function () {
 	wp_enqueue_script(
 		'forrozin-editor-panel',
 		FZ_URI . '/assets/js/editor-panel.js',
-		array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n' ),
+		array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n', 'wp-block-editor', 'wp-media-utils' ),
 		FZ_VERSION,
 		true
 	);

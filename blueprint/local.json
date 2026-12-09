@@ -1,10 +1,23 @@
 {
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
-  "meta": { "title": "Forrózin (lokal)", "description": "Theme aus dem Repo + Demo-Inhalte", "author": "Forrózin Freiburg" },
+  "meta": {
+    "title": "Forrózin (lokal)",
+    "description": "Theme aus dem Repo + Demo-Inhalte. Admin-Login lokal (Playground-Standard): admin / password",
+    "author": "Forrózin Freiburg"
+  },
   "landingPage": "/",
-  "preferredVersions": { "php": "8.3", "wp": "7.2" },
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "7.2"
+  },
   "steps": [
-    { "step": "activateTheme", "themeFolderName": "forrozin" },
-    { "step": "runPHP", "code": "<?php require_once '/wordpress/wp-load.php'; require get_template_directory() . '/demo/seed.php';" }
+    {
+      "step": "activateTheme",
+      "themeFolderName": "forrozin"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require_once '/wordpress/wp-load.php'; require get_template_directory() . '/demo/seed.php';"
+    }
   ]
 }
