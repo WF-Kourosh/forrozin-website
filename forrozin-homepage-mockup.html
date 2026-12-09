@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forrózin Homepage Mockup</title>
+<meta name="claude:search" content="Clickable homepage mockup for a Freiburg Forró dance group's WordPress redesign. Visitors see upcoming classes with real dates, cancellations, special events and venue directions, filterable by level. A date simulator shows how events appear, move to the top and retire automatically. Yellow, green and festive bunting look; German-language site prototype.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: warm community dance club, practical first
+   IDEA: the yellow/green course flyer turned into a living schedule
+   PICTURE: dated agenda + festa-junina bunting band
+   COLOUR and TYPE: flyer yellow, mata green, bunting red; Bricolage display + Instrument Sans
+   LAYOUT: hero, promoted events, schedule, newcomer path, archive */
+:root {
+  --bg: #FCFCF7; --surface: #FFFFFF; --ink: #13261B; --muted: #536357; --line: #E1E4D6;
+  --sun: #F5C12E; --sun-soft: #FDF3CF; --sun-ink: #13261B;
+  --mata: #0F5132; --mata-soft: #E3EFE6;
+  --urucum: #D2432A; --sky: #2F6FB3;
+  --fest: #6E6BF0; --fest-soft: #ECEBFF;
+  --xmas: #0F5132; --xmas-ink: #FDF3CF;
+  --note: #FFF1A8; --note-ink: #3D3300;
+  --f-display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --f-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1711; --surface: #15231A; --ink: #EDF1E6; --muted: #A3B1A5; --line: #26382C;
+    --sun: #F2C230; --sun-soft: #3A3315; --sun-ink: #13261B; --mata: #6FCF97; --mata-soft: #1B3324;
+    --urucum: #F0705A; --sky: #73A9E6; --fest: #A3A1FF; --fest-soft: #24234A;
+    --xmas: #163B27; --xmas-ink: #FDF3CF; --note: #4A4212; --note-ink: #FFF1A8;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1711; --surface: #15231A; --ink: #EDF1E6; --muted: #A3B1A5; --line: #26382C;
+  --sun: #F2C230; --sun-soft: #3A3315; --sun-ink: #13261B; --mata: #6FCF97; --mata-soft: #1B3324;
+  --urucum: #F0705A; --sky: #73A9E6; --fest: #A3A1FF; --fest-soft: #24234A;
+  --xmas: #163B27; --xmas-ink: #FDF3CF; --note: #4A4212; --note-ink: #FFF1A8;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 80px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.55; overflow-x: clip; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+img { max-width: 100%; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { font-family: var(--f-display); line-height: 1.05; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.eyebrow { font-size: 14px; font-weight: 700; color: var(--muted); }
+
+/* mockup ribbon */
+.ribbon { background: var(--ink); color: var(--bg); font-size: 13px; }
+.ribbon .wrap { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: 8px; }
+.ribbon .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ribbon label { font-weight: 600; }
+.ribbon select { font: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; border: 0; padding: 5px 10px; background: var(--bg); color: var(--ink); max-width: 100%; }
+.ribbon button { font: inherit; font-weight: 600; background: var(--sun); color: var(--sun-ink); border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+
+/* header */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sun); }
+header.site { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--sun); color: var(--sun-ink); border-bottom: 2px solid var(--sun-ink); }
+header.site .wrap { display: flex; align-items: center; gap: 24px; padding-block: 12px; position: relative; }
+.logo { font-family: var(--f-display); font-weight: 800; font-size: 24px; text-decoration: none; display: flex; align-items: baseline; gap: 6px; }
+.logo small { font-family: var(--f-body); font-weight: 600; font-size: 13px; }
+nav.main { display: flex; gap: 22px; margin-left: auto; align-items: center; }
+nav.main a { text-decoration: none; font-weight: 600; font-size: 15px; }
+nav.main a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 15px; text-decoration: none; border-radius: 999px; padding: 10px 18px; min-height: 44px; border: 2px solid var(--sun-ink); cursor: pointer; font-family: var(--f-body); }
+.btn-ink { background: var(--sun-ink); color: var(--sun); }
+.btn-ghost { background: transparent; color: var(--sun-ink); }
+.menu-toggle { display: none; margin-left: auto; }
+@media (max-width: 860px) {
+  nav.main { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--sun); flex-direction: column; align-items: stretch; gap: 0; border-bottom: 2px solid var(--sun-ink); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+  nav.main.open { display: flex; }
+  nav.main a { padding: 10px 0; font-size: 17px; border-top: 1px solid rgba(19,38,27,.2); }
+  nav.main .btn { margin-top: 12px; }
+  .menu-toggle { display: inline-flex; }
+}
+
+/* hero */
+.hero { background: var(--sun); color: var(--sun-ink); position: relative; overflow: hidden; }
+.bunting { display: flex; height: 34px; margin: 0; padding: 0; list-style: none; }
+.bunting li { flex: 1 0 34px; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top center; animation: sway 3.2s ease-in-out infinite alternate; }
+.bunting li:nth-child(4n+1) { background: #D2432A; }
+.bunting li:nth-child(4n+2) { background: #1E7A4C; }
+.bunting li:nth-child(4n+3) { background: #2F6FB3; }
+.bunting li:nth-child(4n)   { background: #FFFFFF; }
+.bunting li:nth-child(odd) { animation-delay: -1.6s; }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .bunting li { animation: none; } }
+.bunting-line { height: 2px; background: var(--sun-ink); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-block: 48px 56px; }
+.hero h1 { font-size: clamp(44px, 7.2vw, 92px); font-weight: 800; }
+.hero h1 em { font-style: normal; background: var(--sun-ink); color: var(--sun); padding: 0 .12em; border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hero .lede { font-size: 20px; max-width: 36ch; margin-top: 20px; }
+.hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.next-up { margin-top: 28px; display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+.next-up .pill { background: var(--sun-ink); color: var(--sun); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; }
+.photo { aspect-ratio: 4 / 5; max-width: 100%; border: 2px solid var(--sun-ink); border-radius: 18px; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.18) 0 12%, transparent 13%), radial-gradient(circle at 70% 18%, rgba(255,255,255,.14) 0 8%, transparent 9%), linear-gradient(160deg, #7B2418 0%, #B23A26 45%, #3A120C 100%); }
+.photo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.photo .cap { position: absolute; left: 14px; right: 14px; bottom: 14px; color: #fff; font-size: 13px; font-weight: 600; background: rgba(0,0,0,.45); border-radius: 10px; padding: 8px 12px; }
+.badge { position: absolute; top: 16px; right: 16px; left: auto; background: var(--surface); color: var(--ink); border: 2px solid var(--sun-ink); border-radius: 14px; padding: 12px 14px; max-width: min(240px, calc(100% - 32px)); box-shadow: 4px 4px 0 var(--sun-ink); text-decoration: none; }
+.badge b { display: block; font-family: var(--f-display); font-size: 18px; line-height: 1.1; }
+.badge .when { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.badge .count { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; background: var(--urucum); color: #fff; border-radius: 999px; padding: 2px 10px; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; padding-block: 32px 40px; gap: 28px; } .photo { aspect-ratio: 4 / 3; } }
+
+/* sections */
+section.block { padding-block: 72px; border-top: 1px solid var(--line); }
+.sec-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.sec-head h2 { font-size: clamp(32px, 4.4vw, 52px); font-weight: 800; }
+.sec-head p { color: var(--muted); max-width: 52ch; margin-top: 8px; }
+.status-pill { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 12px; background: var(--urucum); color: #fff; }
+
+/* special event: christmas */
+.xmas { background: var(--xmas); color: var(--xmas-ink); border-top: 0 !important; }
+.xmas .sec-head p, .xmas .eyebrow { color: var(--xmas-ink); opacity: .85; }
+.xmas-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: start; }
+.xmas-date { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.xmas-date .big { font-family: var(--f-display); font-weight: 800; font-size: clamp(64px, 9vw, 112px); line-height: .9; color: var(--sun); font-variant-numeric: tabular-nums; }
+.xmas-date .meta { font-size: 17px; font-weight: 600; }
+.xmas-date .meta span { display: block; font-weight: 500; opacity: .85; font-size: 15px; }
+.xmas-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.xmas-steps li { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 14px; padding: 16px 18px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(253,243,207,.25); }
+.xmas-steps time { font-family: var(--f-display); font-weight: 800; font-size: 26px; color: var(--sun); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.xmas-steps b { display: block; font-size: 18px; }
+.xmas-steps span { font-size: 15px; opacity: .88; }
+@media (max-width: 760px) { .xmas-grid { grid-template-columns: 1fr; } }
+
+/* controls */
+.controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; background: var(--mata-soft); border-radius: 999px; padding: 4px; }
+.seg button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: transparent; color: var(--ink); padding: 8px 14px; min-height: 40px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--mata); color: var(--bg); }
+.seg.view { background: var(--sun-soft); }
+.seg.view button[aria-pressed="true"] { background: var(--sun-ink); color: var(--sun); }
+.series-end { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--sun-soft); border-radius: 16px; padding: 18px 20px; margin-bottom: 20px; }
+.series-end b { font-family: var(--f-display); font-size: 22px; display: block; }
+.series-end p { color: var(--muted); }
+
+/* agenda */
+.agenda { display: grid; gap: 14px; }
+.aday { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; }
+.aday.is-today { border: 2px solid var(--mata); }
+.aday.is-fest { background: var(--fest-soft); border-color: transparent; }
+.aday.is-special { background: var(--sun-soft); border-color: transparent; }
+.adate { display: flex; flex-direction: column; gap: 2px; }
+.adate .wd { font-size: 13px; font-weight: 700; color: var(--muted); }
+.adate .dm { font-family: var(--f-display); font-weight: 800; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.adate .rel { margin-top: 6px; align-self: start; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; background: var(--mata); color: var(--bg); }
+.aday.is-fest .adate .rel { background: var(--fest); color: #fff; }
+.aitems { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.aitem { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.aitem time { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; padding-top: 1px; white-space: nowrap; }
+.aitem .what b { font-weight: 700; }
+.aitem .what .sub { display: block; font-size: 14px; color: var(--muted); }
+.aitem .theme { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; background: var(--sun-soft); color: var(--ink); border-radius: 6px; padding: 1px 8px; vertical-align: 1px; }
+.aitem.cancel .what b, .aitem.cancel time { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
+.aitem a.what { text-decoration: none; }
+.aitem a.what:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 16px; padding: 20px; color: var(--muted); }
+.more { margin-top: 16px; font: inherit; font-weight: 700; font-size: 15px; background: transparent; color: var(--mata); border: 2px solid var(--mata); border-radius: 999px; padding: 9px 18px; min-height: 44px; cursor: pointer; }
+@media (max-width: 600px) {
+  .aday { grid-template-columns: 1fr; gap: 10px; }
+  .adate { flex-direction: row; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .adate .rel { margin-top: 0; }
+  .aitem { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .aitem time { grid-column: 1 / -1; }
+}
+
+/* chips */
+.chip { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; border: 1.5px solid currentColor; }
+.chip.lv { color: var(--mata); }
+.chip.all { color: var(--urucum); }
+.chip.fest { color: var(--fest); }
+.chip.off { color: var(--muted); }
+
+/* weekly */
+.days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0; }
+.day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.day-head h3 { font-size: 26px; font-weight: 800; }
+.day-head .venue { font-size: 14px; font-weight: 600; color: var(--mata); }
+.slots { list-style: none; margin: 0; padding: 0; }
+.slot { padding: 14px 20px; border-bottom: 1px solid var(--line); transition: opacity .2s; display: grid; gap: 10px; }
+.slot:last-child { border-bottom: 0; }
+.slot-top { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.slot time { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.slot .what b { display: block; font-weight: 700; }
+.slot .what span { font-size: 14px; color: var(--muted); }
+.slot.dim { opacity: .28; }
+.slot.start { background: var(--mata-soft); }
+.slot.start .what b::after { content: "Hier starten"; margin-left: 8px; font-size: 11px; font-weight: 700; background: var(--mata); color: var(--bg); padding: 2px 8px; border-radius: 999px; vertical-align: 2px; }
+.dates { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0 0 0 124px; }
+.dates li { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 8px; padding: 3px 8px; background: var(--mata-soft); color: var(--ink); line-height: 1.25; text-align: center; }
+.dates li small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+.dates li.past { background: transparent; color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.dates li.next { background: var(--mata); color: var(--bg); }
+.dates li.next small { color: var(--bg); opacity: .85; }
+.dates li.cancel { background: var(--sun-soft); }
+.dates li.swap { background: var(--fest-soft); }
+body.show-notes .dates li.flag { outline: 2px dashed var(--urucum); outline-offset: 1px; }
+.progress { padding-left: 124px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.sched-foot { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 20px; font-size: 15px; color: var(--muted); }
+.sched-foot strong { color: var(--ink); }
+@media (max-width: 860px) { .days { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .slot-top { grid-template-columns: minmax(0, 1fr) auto; } .slot-top time { grid-column: 1 / -1; } .dates, .progress { padding-left: 0; } }
+
+/* festival */
+.fest-wrap { background: var(--fest-soft); }
+.fest-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.fday { background: var(--surface); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; border: 1px solid var(--line); }
+.fday.is-today { border: 2px solid var(--fest); }
+.fday header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.fday h3 { font-size: 24px; font-weight: 800; }
+.fday .hrs { font-size: 13px; font-weight: 700; color: var(--fest); font-variant-numeric: tabular-nums; }
+.fday ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fday li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 15px; line-height: 1.35; }
+.fday li time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.fday li.ws b { display: block; }
+.fday li.ws span { font-size: 13px; color: var(--muted); }
+.fday li.pause { color: var(--muted); font-style: italic; }
+.fday .price { margin-top: auto; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; }
+.fest-foot { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-top: 24px; font-size: 15px; }
+.btn-fest { background: var(--fest); color: #fff; border-color: var(--fest); }
+@media (max-width: 960px) { .fest-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .fest-grid { grid-template-columns: 1fr; } }
+
+/* newcomers */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: s; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: s; border-top: 3px solid var(--ink); padding-top: 18px; }
+.steps li::before { content: counter(s); font-family: var(--f-display); font-weight: 800; font-size: 44px; line-height: 1; color: var(--urucum); display: block; margin-bottom: 10px; }
+.steps h3 { font-size: 22px; margin-bottom: 8px; }
+.steps p { color: var(--muted); }
+.good { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px; list-style: none; padding: 0; margin: 36px 0 0; }
+.good li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 16px; }
+.good li::before { content: ""; width: 12px; height: 12px; margin-top: 7px; background: var(--urucum); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.good b { font-weight: 700; }
+.venues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 40px; }
+.venue-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 8px; align-content: start; }
+.venue-card .day { all: unset; font-size: 13px; font-weight: 700; color: var(--mata); }
+.venue-card h3 { font-size: 24px; }
+.venue-card address { font-style: normal; font-weight: 600; }
+.venue-card p { color: var(--muted); font-size: 15px; }
+.venue-card a { font-weight: 700; color: var(--mata); text-underline-offset: 3px; font-size: 15px; }
+@media (max-width: 760px) { .steps, .good, .venues { grid-template-columns: 1fr; } }
+
+/* forró */
+.forro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: start; }
+.forro .text p { max-width: 58ch; margin-top: 14px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.inst { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px; }
+.inst svg { width: 56px; height: 56px; display: block; margin-bottom: 12px; }
+.inst b { font-family: var(--f-display); font-size: 20px; display: block; }
+.inst span { font-size: 14px; color: var(--muted); }
+.textlink { font-weight: 700; color: var(--mata); text-underline-offset: 4px; display: inline-block; margin-top: 18px; }
+@media (max-width: 860px) { .forro { grid-template-columns: 1fr; gap: 28px; } }
+@media (max-width: 480px) { .trio { grid-template-columns: 1fr; } .inst { display: flex; gap: 14px; align-items: center; } .inst svg { margin: 0; flex: none; } }
+
+/* news + archive */
+.news { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.post { display: flex; flex-direction: column; gap: 8px; text-decoration: none; padding: 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.post:hover { border-color: var(--ink); }
+.post time { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.post h3 { font-size: 21px; font-weight: 700; }
+.post p { font-size: 15px; color: var(--muted); }
+.archive { margin-top: 40px; display: grid; gap: 10px; }
+.archive h3 { font-size: 22px; }
+.archive ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.archive li a, .archive li span { display: inline-flex; gap: 8px; align-items: center; border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 15px; text-decoration: none; }
+.archive li a:hover { border-color: var(--ink); }
+.archive small { color: var(--muted); font-size: 13px; }
+@media (max-width: 860px) { .news { grid-template-columns: 1fr; } }
+
+/* community */
+.community { background: var(--mata); color: var(--bg); }
+.community .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding-block: 64px; align-items: center; }
+.community h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 800; }
+.community p { margin-top: 12px; max-width: 44ch; opacity: .9; }
+.links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.links a { display: block; text-decoration: none; border: 1.5px solid currentColor; border-radius: 14px; padding: 14px 16px; }
+.links a:hover { background: rgba(255,255,255,.08); }
+.links a b { display: block; font-size: 16px; }
+.links a span { font-size: 13px; opacity: .8; }
+.links a.tg { background: var(--sun); color: var(--sun-ink); border-color: var(--sun); }
+.minor { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
+.minor a { opacity: .9; }
+@media (max-width: 860px) { .community .wrap { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .links { grid-template-columns: 1fr; } }
+
+footer { padding-block: 32px 48px; font-size: 14px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
+
+/* design notes */
+.note { display: none; background: var(--note); color: var(--note-ink); border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.45; margin-bottom: 20px; max-width: 760px; border: 1px dashed var(--note-ink); }
+.note b { font-weight: 700; }
+body.show-notes .note { display: block; }
+</style>
+</head>
+<body>
+
+<div class="ribbon">
+  <div class="wrap">
+    <span><b>Entwurf</b> · Mockup für eine neue Startseite von forrozinfreiburg.de · Inhalte Stand 09.12.2026</span>
+    <div class="tools">
+      <label for="sim">Datum simulieren:</label>
+      <select id="sim">
+        <option value="">Heute (echtes Datum)</option>
+        <option value="2026-11-22">22.11. · eine Woche vor dem Festival</option>
+        <option value="2026-11-27">27.11. · Festival läuft</option>
+        <option value="2026-12-09">09.12. · Kursreihe läuft</option>
+        <option value="2026-12-22">22.12. · Weihnachtsfeier</option>
+        <option value="2027-01-07">07.01. · Pause zwischen Kursreihen</option>
+      </select>
+      <button type="button" id="notes-toggle" aria-pressed="false">Design-Notizen zeigen</button>
+    </div>
+  </div>
+</div>
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="#hero">Forrózin <small>Freiburg</small></a>
+    <button class="btn btn-ghost menu-toggle" type="button" id="menu-toggle" aria-expanded="false" aria-controls="main-nav">Menü</button>
+    <nav class="main" id="main-nav" aria-label="Hauptmenü">
+      <a href="#kurse">Kurse &amp; Termine</a>
+      <a href="#festival" id="nav-fest">Festival</a>
+      <a href="#neu">Neu hier?</a>
+      <a href="#news">Neuigkeiten</a>
+      <a href="#community">Über uns</a>
+      <a class="btn btn-ink" href="https://t.me/Forrozin" target="_blank" rel="noopener">Telegram</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <div class="bunting-line"></div>
+    <ul class="bunting" aria-hidden="true">
+      <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+      <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+      <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+    </ul>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="note"><b>Warum:</b> Neue Besucher:innen wollen in 5 Sekunden wissen: Was ist das, wann, wo, was kostet es. Heute steht oben ein Blogpost. Hier stehen die Antworten, plus der nächste echte Termin.</p>
+        <h1 id="hero-title">Forró tanzen in <em>Freiburg</em></h1>
+        <p class="lede">Brasilianischer Paartanz aus dem Nordosten, jeden Dienstag und Donnerstag. Ohne Partner:in, ohne Anmeldung, die erste Stunde ist frei.</p>
+        <div class="ctas">
+          <a class="btn btn-ink" href="#kurse">Termine ansehen</a>
+          <a class="btn btn-ghost" href="#neu">Neu hier? So geht's</a>
+        </div>
+        <p class="next-up"><span class="pill">Als Nächstes</span><span id="next-up">Termine werden geladen</span></p>
+      </div>
+      <div class="photo" role="img" aria-label="Platzhalter für ein Foto vom Tanzabend">
+        <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="rgba(0,0,0,.35)">
+            <circle cx="170" cy="190" r="26"/><circle cx="232" cy="178" r="24"/>
+            <path d="M140 230 q30 -14 60 0 l18 120 -20 110 h-18 l-10 -100 -14 100 h-18 l6 -120 z"/>
+            <path d="M210 218 q30 -10 52 6 l-4 96 30 140 h-20 l-28 -110 -10 110 h-18 l4 -130 z"/>
+          </g>
+        </svg>
+        <a class="badge" id="badge" href="#kurse"><b id="badge-title">Neue Kursreihe</b><div class="when" id="badge-when">Termine folgen</div><span class="count" id="badge-pill">Auf Telegram folgen</span></a>
+        <div class="cap">Platz für euer bestes Tanzfoto (Querformat geht auch)</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block xmas" id="xmas" aria-labelledby="xmas-title">
+    <div class="wrap">
+      <p class="note"><b>Event mit Ablaufdatum:</b> Erscheint ab der Ankündigung (04.12.) automatisch, rutscht eine Woche vorher über die Kurse und verschwindet nach dem 22.12. von selbst. Niemand muss daran denken.</p>
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Jahresabschluss</p>
+          <h2 id="xmas-title">Workshop &amp; Weihnachtsfeier</h2>
+          <p>Zum Jahresende tanzen und feiern wir noch einmal zusammen. Alle sind willkommen, egal welches Level.</p>
+        </div>
+        <span class="status-pill" id="xmas-pill">Bald</span>
+      </div>
+      <div class="xmas-grid">
+        <div class="xmas-date">
+          <span class="big">22.12.</span>
+          <span class="meta">Dienstag im E-Werk<span>Eschholzstraße 77, 1. Stock</span></span>
+        </div>
+        <ol class="xmas-steps">
+          <li><time>20:00</time><div><b>Open-Level-Workshop</b><span>Thema wird noch bekannt gegeben</span></div></li>
+          <li><time>21:30</time><div><b>Freies Tanzen &amp; Feiern</b><span>Bringt gern weihnachtliche Snacks oder Getränke mit.</span></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="block fest-wrap" id="festival" aria-labelledby="fest-title">
+    <div class="wrap">
+      <p class="note"><b>Event mit Ablaufdatum:</b> Das Festival erscheint 4 Wochen vorher, steht in der Festivalwoche ganz oben und wandert danach von selbst ins Festival-Archiv unter "Neuigkeiten". Das Programm ist Text statt fünf Instagram-Bilder: lesbar auf dem Handy und von Google findbar.</p>
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Forrózin Freiburg Festival 2026</p>
+          <h2 id="fest-title">Festival-Partys</h2>
+          <p>26.–29. November in der Tanzhalle, Markgrafenstraße 38. Festivalpässe sind ausverkauft, für die Pre-Party gibt es keinen Vorverkauf: einfach vorbeikommen.</p>
+        </div>
+        <span class="status-pill" id="fest-pill">Ausverkauft</span>
+      </div>
+      <div class="fest-grid">
+        <article class="fday" data-date="2026-11-26">
+          <header><h3>Do 26.11.</h3><span class="hrs">Pre-Party · 20–01 Uhr</span></header>
+          <ol>
+            <li class="ws"><time>20:00</time><div><b>Open-Level-Workshop: Connection and Embrace</b><span>mit Marina Lehmann · für Basics-1-Teilnehmende gratis</span></div></li>
+            <li><time>21:00</time><span>DJ Marinês</span></li>
+            <li><time>23:00</time><span>DJ Fernandinho</span></li>
+          </ol>
+          <p class="price">Workshop + Party 15 € · nur Party 10 €</p>
+        </article>
+        <article class="fday" data-date="2026-11-27">
+          <header><h3>Fr 27.11.</h3><span class="hrs">20–03 Uhr</span></header>
+          <ol>
+            <li><time>19:00</time><span>Check-in</span></li>
+            <li class="ws"><time>20:00</time><div><b>Welcome-Workshop: Turns on Base 2</b><span>mit Camila Alves · für alle Pässe</span></div></li>
+            <li><time>21:00</time><span>DJ Nikolai</span></li>
+            <li><time>23:00</time><span>Ramon Vieira</span></li>
+            <li><time>01:00</time><span>DJ Magno</span></li>
+          </ol>
+        </article>
+        <article class="fday" data-date="2026-11-28">
+          <header><h3>Sa 28.11.</h3><span class="hrs">17–04 Uhr</span></header>
+          <ol>
+            <li><time>17:00</time><span>DJ Marinês</span></li>
+            <li><time>17:45</time><span>Nandinho Barros</span></li>
+            <li class="pause"><time>19:30</time><span>Pause bis 21:30</span></li>
+            <li><time>21:30</time><span>DJ Marinês</span></li>
+            <li><time>00:00</time><span>Alex Corrente</span></li>
+            <li><time>02:00</time><span>DJ Fernandinho</span></li>
+          </ol>
+        </article>
+        <article class="fday" data-date="2026-11-29">
+          <header><h3>So 29.11.</h3><span class="hrs">16–24 Uhr</span></header>
+          <ol>
+            <li><time>16:00</time><span>DJ Fernandinho</span></li>
+            <li><time>18:00</time><span>Alex Corrente</span></li>
+            <li><time>20:00</time><span>DJ Magno</span></li>
+            <li><time>22:00</time><span>DJ Nikolai</span></li>
+          </ol>
+        </article>
+      </div>
+      <div class="fest-foot">
+        <a class="btn btn-fest" href="https://forrozinfreiburg.de/forrozin-freiburg-festival-november/" target="_blank" rel="noopener">Festival-Infos &amp; Anreise</a>
+        <span>Workshops tagsüber in drei Sälen, alle Details auf der Festival-Seite.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="kurse" aria-labelledby="kurse-title">
+    <div class="wrap">
+      <p class="note"><b>Eine Terminliste für alles:</b> "Als Nächstes" oben, die Terminliste, die Datums-Chips, die Fortschrittsanzeige und das Event-Badge im Foto kommen alle aus derselben Liste. In WordPress wäre das ein Event-Plugin: Termin einmal eintragen, überall richtig. Probier oben "Datum simulieren" aus.</p>
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Kursreihe November / Dezember</p>
+          <h2 id="kurse-title">Kurse &amp; Termine</h2>
+          <p>Kursreihen mit 7 Terminen, Gafieira-Prática und freies Tanzen. Ausfälle und Sonder-Events sind schon eingetragen.</p>
+        </div>
+      </div>
+      <div class="series-end" id="series-end" hidden>
+        <div><b>Die Kursreihe November/Dezember ist vorbei.</b><p>Die nächste Kursreihe wird bald angekündigt. Auf Telegram erfährst du's zuerst.</p></div>
+        <a class="btn btn-ink" href="https://t.me/Forrozin" target="_blank" rel="noopener">Telegram-Kanal</a>
+      </div>
+      <div class="controls">
+        <div class="seg view" role="group" aria-label="Ansicht">
+          <button type="button" data-v="agenda" aria-pressed="true">Nächste Termine</button>
+          <button type="button" data-v="week" aria-pressed="false">Wochenplan</button>
+        </div>
+        <div class="seg filter" role="group" aria-label="Kurse filtern">
+          <button type="button" data-f="all" aria-pressed="true">Alle</button>
+          <button type="button" data-f="new" aria-pressed="false">Ich bin neu</button>
+          <button type="button" data-f="exp" aria-pressed="false">Ich tanze schon</button>
+        </div>
+      </div>
+      <div id="view-agenda">
+        <div class="agenda" id="agenda"></div>
+        <button type="button" class="more" id="more" aria-expanded="false">Alle Termine anzeigen</button>
+      </div>
+      <div id="view-week" hidden>
+        <p class="note"><b>Aufgefallen:</b> Flyer und Kursseiten nennen für die <b>Donnerstagskurse den 15.12.</b> als letzten Termin, das ist aber ein Dienstag (rot gestrichelt). Und die Donnerstagsseite beschreibt Gafieira noch als "Basics Kurs", obwohl es seit dem 15.11. eine offene Prática ist. In einem Kalender fallen solche Widersprüche sofort auf.</p>
+        <div class="days" id="days"></div>
+      </div>
+      <div class="sched-foot">
+        <span><strong>1. Termin gratis</strong>, Einstieg bis zum 2. Termin</span>
+        <span><strong>65–95 €</strong> Solibeitrag pro Kursreihe, <strong>nur Kartenzahlung</strong></span>
+        <span><strong>Gafieira-Prática</strong> auf Spendenbasis, ohne Anmeldung</span>
+        <span>Fortgeschrittene (Level 5) pausiert</span>
+        <span>Mittwochs: Forró beim Unisport, Anmeldung über den Hochschulsport</span>
+      </div>
+      <p class="note" style="margin-top:20px"><b>Veraltet entdeckt:</b> Die Unisport-Seite zeigt noch das Sommersemester 2026 (22.04.–22.07.). Mit einem Ablaufdatum würde die Seite so etwas selbst als "veraltet" markieren.</p>
+    </div>
+  </section>
+
+  <section class="block" id="neu" aria-labelledby="neu-title">
+    <div class="wrap">
+      <p class="note"><b>Warum:</b> Die wichtigsten Regeln für Neue stehen heute verstreut auf zwei Unterseiten (Kartenzahlung, keine Straßenschuhe, ohne Partner:in). Hier stehen sie an einer Stelle, zusammen mit dem Weg zu beiden Sälen.</p>
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Neu hier?</p>
+          <h2 id="neu-title">So fängst du an</h2>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><h3>Zum ersten Termin kommen</h3><p>Basics 1 ist donnerstags um 20:00 in der Tanzhalle, Saal 1. Ohne Anmeldung und ohne Partner:in.</p></li>
+        <li><h3>Gratis reinschnuppern</h3><p>Der erste Termin jeder Kursreihe ist frei. Einsteigen kannst du noch bis zum 2. Termin, danach lernt die Gruppe gemeinsam weiter.</p></li>
+        <li><h3>In der Gruppe weitertanzen</h3><p>Eine Kursreihe hat 7 Termine, Solibeitrag 65–95 €, bezahlt wird nur mit Karte. Nach dem Kurs geht's mit freiem Tanzen weiter.</p></li>
+      </ol>
+      <ul class="good">
+        <li><span><b>Keine Straßenschuhe:</b> barfuß, in Socken oder mit Tanzschuhen.</span></li>
+        <li><span><b>Beide Rollen:</b> In den Basics lernen alle Führen und Folgen, unabhängig vom Geschlecht.</span></li>
+        <li><span><b>Mittelstufe</b> (dienstags) nach zwei Basic-Kursreihen.</span></li>
+        <li><span><b>Gepflegt kommen:</b> Beim Forró tanzt man eng, frische Kleidung freut alle.</span></li>
+      </ul>
+      <div class="venues">
+        <div class="venue-card">
+          <span class="day">Donnerstags</span>
+          <h3>Tanzhalle</h3>
+          <address>Markgrafenstraße 38, 79115 Freiburg</address>
+          <p>Straßenbahn 5 bis Dorfbrunnen oder Bus 14 bis Markgrafenstraße.</p>
+          <a href="https://www.openstreetmap.org/search?query=Markgrafenstra%C3%9Fe%2038%2C%20Freiburg" target="_blank" rel="noopener">Auf der Karte zeigen</a>
+        </div>
+        <div class="venue-card">
+          <span class="day">Dienstags</span>
+          <h3>E-Werk</h3>
+          <address>Eschholzstraße 77, 79106 Freiburg</address>
+          <p>1. Stock, an der Hausrückseite ganz hinten die Wendeltreppe hoch, über der Pizzeria.</p>
+          <a href="https://www.openstreetmap.org/search?query=Eschholzstra%C3%9Fe%2077%2C%20Freiburg" target="_blank" rel="noopener">Auf der Karte zeigen</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="forro" aria-labelledby="forro-title">
+    <div class="wrap forro">
+      <div class="text">
+        <p class="eyebrow">Was ist Forró?</p>
+        <h2 id="forro-title" style="font-size:clamp(32px,4.4vw,52px);font-weight:800">Musik und Tanz aus dem Nordosten Brasiliens</h2>
+        <p>Forró ist Musik zum Tanzen: gespielt von Akkordeon, Trommel und Triangel, getanzt als Paartanz in enger oder offener Haltung. Die Grundschritte lernst du an einem Abend, und dann geht's ans Tanzen.</p>
+        <p>In Freiburg tanzen wir seit Jahren zusammen, mit Kursen, freien Tanzabenden, Live-Konzerten und zwei eigenen Festivals im Jahr.</p>
+        <a class="textlink" href="https://forrozinfreiburg.de/forro/" target="_blank" rel="noopener">Mehr über Forró</a>
+      </div>
+      <div>
+        <p class="note"><b>Idee:</b> Hier passt ein 15-Sekunden-Video von einem Tanzabend besser als jeder Text, z. B. vom eigenen YouTube-Kanal.</p>
+        <div class="trio">
+          <div class="inst">
+            <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="14" width="48" height="30" rx="4" fill="var(--urucum)"/><g fill="var(--bg)"><rect x="9" y="18" width="4" height="22"/><rect x="16" y="18" width="4" height="22"/><rect x="23" y="18" width="4" height="22"/></g><g stroke="var(--ink)" stroke-width="2"><line x1="32" y1="14" x2="32" y2="44"/><line x1="37" y1="14" x2="37" y2="44"/><line x1="42" y1="14" x2="42" y2="44"/><line x1="47" y1="14" x2="47" y2="44"/></g></svg>
+            <div><b>Sanfona</b><span>Akkordeon, trägt die Melodie</span></div>
+          </div>
+          <div class="inst">
+            <svg viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="28" cy="16" rx="20" ry="6" fill="var(--sun)" stroke="var(--ink)" stroke-width="2"/><path d="M8 16 v22 a20 6 0 0 0 40 0 v-22" fill="var(--mata)" stroke="var(--ink)" stroke-width="2"/><path d="M8 22 l10 14 l10 -14 l10 14 l10 -14" fill="none" stroke="var(--sun)" stroke-width="2"/></svg>
+            <div><b>Zabumba</b><span>Basstrommel, gibt den Puls</span></div>
+          </div>
+          <div class="inst">
+            <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 8 L48 44 H10" fill="none" stroke="var(--sky)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><line x1="36" y1="20" x2="50" y2="12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/></svg>
+            <div><b>Triângulo</b><span>Triangel, hält den Groove</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="news" aria-labelledby="news-title">
+    <div class="wrap">
+      <p class="note"><b>Warum:</b> Der Blog bleibt, aber als kompakte Liste der drei neuesten Posts statt als ganze Startseite. Vergangene Festivals landen automatisch im Archiv darunter.</p>
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Neuigkeiten</p>
+          <h2 id="news-title">Aus der Community</h2>
+        </div>
+        <a class="textlink" href="https://forrozinfreiburg.de/category/event/" target="_blank" rel="noopener" style="margin:0">Alle Neuigkeiten</a>
+      </div>
+      <div class="news" id="news-list"></div>
+      <div class="archive" id="archiv">
+        <h3>Festival-Archiv</h3>
+        <ul id="archive-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="community" id="community" aria-labelledby="comm-title">
+    <div class="wrap">
+      <div>
+        <p class="note"><b>Warum:</b> Telegram ist euer Hauptkanal, steht aber heute nur in der Seitenleiste. Hier wird er zur Einladung, zusammen mit Instagram und YouTube.</p>
+        <h2 id="comm-title">Bleib dabei</h2>
+        <p>Kurzfristige Änderungen, Partys und Festival-News kommen zuerst auf Telegram. Fotos und Videos gibt's auf Instagram und YouTube.</p>
+      </div>
+      <div class="links">
+        <a class="tg" href="https://t.me/Forrozin" target="_blank" rel="noopener"><b>Telegram-Kanal</b><span>Offizielle News</span></a>
+        <a class="tg" href="https://t.me/+n3m-srdWqcRhZmVi" target="_blank" rel="noopener"><b>Telegram-Chat</b><span>Austausch in der Community</span></a>
+        <a href="https://www.instagram.com/forrozin_freiburg/" target="_blank" rel="noopener"><b>Instagram</b><span>@forrozin_freiburg</span></a>
+        <a href="https://www.youtube.com/@ForrozinFreiburg" target="_blank" rel="noopener"><b>YouTube</b><span>@ForrozinFreiburg</span></a>
+        <div class="minor">
+          <a href="https://forrozinfreiburg.de/forro-playlists/" target="_blank" rel="noopener">Playlists</a>
+          <a href="https://forrozinfreiburg.de/category/radio/" target="_blank" rel="noopener">Podcast</a>
+          <a href="https://forrozinfreiburg.de/category/foto/" target="_blank" rel="noopener">Fotos</a>
+          <a href="https://forrozinfreiburg.de/band/" target="_blank" rel="noopener">Band</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Forrózin Freiburg · Tanzen, Musik und Lebensgefühl</span>
+    <nav aria-label="Fußzeile">
+      <a href="https://forrozinfreiburg.de/ueber-uns/" target="_blank" rel="noopener">Über uns</a>
+      <a href="https://forrozinfreiburg.de/kontakt/" target="_blank" rel="noopener">Kontakt</a>
+      <a href="https://forrozinfreiburg.de/partner/" target="_blank" rel="noopener">Partner</a>
+      <a href="https://forrozinfreiburg.de/impressum/" target="_blank" rel="noopener">Impressum &amp; Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+{
+  /* ---------- One source of truth: every date on the page comes from here ---------- */
+  const TUE = ['2026-11-03','2026-11-10','2026-11-17','2026-11-24','2026-12-01','2026-12-08','2026-12-15'];
+  const THU = ['2026-11-05','2026-11-12','2026-11-19','2026-11-26','2026-12-03','2026-12-10','2026-12-15']; // flyer + course pages say 15.12. (a Tuesday)
+  const EWERK = 'E-Werk', TH1 = 'Tanzhalle · Saal 1', TH4 = 'Tanzhalle · Saal 4';
+  const mk = (list, extra) => list.map(x => Object.assign({ date: x }, (extra && extra[x]) || {}));
+
+  const COURSES = [
+    { id: 'm2', day: 'tue', start: '20:00', end: '21:00', name: 'Forró Mittelstufe 2', who: 'mit Marina', place: EWERK, lv: '4', dates: mk(TUE) },
+    { id: 'm1', day: 'tue', start: '21:00', end: '22:00', name: 'Forró Mittelstufe 1', who: 'mit Marina', place: EWERK, lv: '3', dates: mk(TUE) },
+    { id: 'ftdi', day: 'tue', start: '22:15', end: '24:00', name: 'Freies Tanzen', who: 'offen für alle', place: EWERK, lv: 'all', dates: mk(TUE) },
+    { id: 'b2', day: 'thu', start: '19:00', end: '20:00', name: 'Forró Basics 2', who: 'mit Isa & Fabi', place: TH4, lv: '2',
+      dates: mk(THU, { '2026-11-19': { cancel: 'nur Basics 1' }, '2026-12-15': { flag: true } }) },
+    { id: 'b1', day: 'thu', start: '20:00', end: '21:15', name: 'Forró Basics 1', who: 'mit Isa & Fabi', place: TH1, lv: '1', starter: true,
+      dates: mk(THU, { '2026-11-26': { swap: 'Pre-Party-Workshop, für Kursteilnehmende gratis' }, '2026-12-15': { flag: true } }) },
+    { id: 'gaf', day: 'thu', start: '20:00', end: '21:00', name: 'Samba de Gafieira Prática', who: 'mit Luisa & António · auf Spendenbasis', place: TH4, lv: 'gaf',
+      dates: [
+        { date: '2026-11-12', theme: 'Facão' }, { date: '2026-11-19', cancel: 'entfällt' },
+        { date: '2026-11-26', cancel: 'entfällt (Festival)' }, { date: '2026-12-03', theme: 'Pescaria' },
+        { date: '2026-12-10', theme: 'Corte' }, { date: '2026-12-15', theme: 'Manteiga', flag: true }
+      ] },
+    { id: 'ftdo', day: 'thu', start: '21:15', end: '24:00', name: 'Freies Tanzen', who: 'offen für alle', place: TH1, lv: 'all',
+      dates: mk(['2026-11-05','2026-11-12','2026-11-19','2026-12-03','2026-12-10']) }
+  ];
+
+  // Special events: shown from `announce`, moved above the classes from `promote`, retired after `end`.
+  const SPECIALS = [
+    { id: 'festival', title: 'Forrózin Freiburg Festival', when: '27.–29.11. · Pre-Party am 26.11.', announce: '2026-10-30', promote: '2026-11-20', countFrom: '2026-11-27', end: '2026-11-29', soldOut: true,
+      entries: [
+        { date: '2026-11-26', time: '20:00–01:00', name: 'Festival-Pre-Party', who: 'Workshop mit Marina Lehmann, DJs Marinês & Fernandinho', place: 'Tanzhalle' },
+        { date: '2026-11-27', time: '20:00–03:00', name: 'Festival: Freitagsparty', who: 'Welcome-Workshop, DJ Nikolai, Ramon Vieira, DJ Magno', place: 'Tanzhalle' },
+        { date: '2026-11-28', time: '17:00–04:00', name: 'Festival: Samstagsparty', who: 'DJ Marinês, Nandinho Barros, Alex Corrente, DJ Fernandinho', place: 'Tanzhalle' },
+        { date: '2026-11-29', time: '16:00–24:00', name: 'Festival: Sonntagsparty', who: 'DJ Fernandinho, Alex Corrente, DJ Magno, DJ Nikolai', place: 'Tanzhalle' }
+      ] },
+    { id: 'xmas', title: 'Workshop & Weihnachtsfeier', when: 'Di 22.12. · E-Werk', announce: '2026-12-04', promote: '2026-12-15', countFrom: '2026-12-22', end: '2026-12-22',
+      entries: [
+        { date: '2026-12-22', time: '20:00–21:30', name: 'Open-Level-Workshop', who: 'Thema folgt · alle sind willkommen', place: 'E-Werk' },
+        { date: '2026-12-22', time: 'ab 21:30', name: 'Freies Tanzen & Weihnachtsfeier', who: 'bringt gern Snacks oder Getränke mit', place: 'E-Werk' }
+      ] }
+  ];
+
+  const POSTS = [
+    { d: '2026-11-04', t: 'Kursreihen ab November', p: 'Neu: Basics 2 am Donnerstag um 19 Uhr. Auch in der Festival-Woche finden die Kurse statt.', href: 'https://forrozinfreiburg.de/2026/11/04/kursreihen-ab-november/' },
+    { d: '2026-11-15', t: 'Update zu den Kursreihen', p: 'Samba de Gafieira läuft als offene Prática: jede Woche ein Thema, 10 Minuten Einführung, dann frei üben.', href: 'https://forrozinfreiburg.de/2026/11/15/update-zu-aktuellen-kursreihen/' },
+    { d: '2026-11-21', t: 'Festival… Parties!', p: 'Das Party-Programm steht: Pre-Party am Donnerstag, dann drei Nächte mit DJs und Live-Musik in der Tanzhalle.', href: 'https://forrozinfreiburg.de/2026/11/21/festival-parties-2/' },
+    { d: '2026-11-25', t: 'Festival… Workshops!', p: 'Der Workshop-Plan für Samstag und Sonntag ist online.', href: 'https://forrozinfreiburg.de/2026/11/25/festival-workshops-3/' },
+    { d: '2026-11-28', t: 'Festival… Workshop-Details!', p: 'Beschreibungen zu allen Festival-Workshops, Saal für Saal.', href: 'https://forrozinfreiburg.de/2026/11/28/festival-workshop-details/' },
+    { d: '2026-12-04', t: 'Workshop & Weihnachtsfeier am 22.12.', p: 'Open-Level-Workshop um 20 Uhr im E-Werk, danach freies Tanzen und Feiern. Bringt gern Snacks mit.', href: 'https://forrozinfreiburg.de/2026/12/04/forro-workshop-weihnachtsfeier-am-22-12-im-e-werk/' }
+  ];
+
+  const ARCHIVE = [
+    { end: '2026-05-17', label: 'Community Festival', when: '15.–17.05.2026', href: 'https://forrozinfreiburg.de/forrozin-community-festival-mai/' },
+    { end: '2026-11-29', label: 'Forrózin Freiburg Festival', when: '27.–29.11.2026 · ausverkauft', href: 'https://forrozinfreiburg.de/forrozin-freiburg-festival-november/' }
+  ];
+
+  /* ---------- dates ---------- */
+  const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const WDL = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  const parse = s => { const p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+  const dm = s => { const p = s.split('-'); return p[2] + '.' + p[1] + '.'; };
+  const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  const daysUntil = s => Math.round((parse(s) - parse(TODAY)) / 86400000);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const realToday = iso(new Date());
+  let TODAY = realToday;
+
+  const rel = s => {
+    const n = daysUntil(s);
+    if (n === 0) return 'Heute';
+    if (n === 1) return 'Morgen';
+    if (n > 1 && n < 7) return 'In ' + n + ' Tagen';
+    return '';
+  };
+  const visible = s => s.announce <= TODAY && TODAY <= s.end;
+  const promoted = s => visible(s) && TODAY >= s.promote;
+
+  /* ---------- filter ---------- */
+  let filter = 'all', showAll = false;
+  const matches = lv => {
+    if (filter === 'all' || lv === 'all' || lv === 'special') return true;
+    if (filter === 'new') return lv === '1' || lv === '2';
+    return lv === '3' || lv === '4' || lv === '5' || lv === 'gaf';
+  };
+  const chip = lv => lv === 'all' ? '<span class="chip all">Alle</span>'
+    : lv === 'special' ? '<span class="chip fest">Für alle</span>'
+    : lv === 'gaf' ? '<span class="chip all">Drop-in</span>'
+    : '<span class="chip lv">Level ' + lv + '</span>';
+
+  /* ---------- all dated entries ---------- */
+  const allEntries = () => {
+    const out = [];
+    COURSES.forEach(c => c.dates.forEach(x => out.push({
+      date: x.date, time: c.start + '–' + c.end, sort: c.start, name: c.name, who: c.who, place: c.place, lv: c.lv,
+      cancel: x.cancel, swap: x.swap, theme: x.theme, course: true
+    })));
+    SPECIALS.forEach(s => s.entries.forEach(e => out.push(Object.assign({ lv: 'special', sort: e.time.replace('ab ', ''), href: '#' + s.id, kind: s.id }, e))));
+    return out.sort((a, b) => (a.date + a.sort) < (b.date + b.sort) ? -1 : (a.date + a.sort) > (b.date + b.sort) ? 1 : 0);
+  };
+
+  /* ---------- agenda ---------- */
+  const renderAgenda = () => {
+    const list = allEntries().filter(e => e.date >= TODAY && matches(e.lv));
+    const groups = [], by = {};
+    list.forEach(e => { if (!by[e.date]) { by[e.date] = []; groups.push(e.date); } by[e.date].push(e); });
+    const shown = showAll ? groups : groups.slice(0, 5);
+    const html = shown.map(date => {
+      const dt = parse(date), items = by[date], r = rel(date);
+      const isFest = items.some(e => e.kind === 'festival'), isSpecial = items.some(e => e.kind === 'xmas');
+      return '<article class="aday' + (date === TODAY ? ' is-today' : '') + (isFest ? ' is-fest' : '') + (isSpecial ? ' is-special' : '') + '">' +
+        '<div class="adate"><span class="wd">' + WDL[dt.getDay()] + '</span><span class="dm">' + dm(date) + '</span>' + (r ? '<span class="rel">' + r + '</span>' : '') + '</div>' +
+        '<ul class="aitems">' + items.map(e => {
+          const sub = e.cancel ? 'Fällt aus: ' + esc(e.cancel) : e.swap ? esc(e.swap) : esc(e.place) + ' · ' + esc(e.who);
+          const what = '<b>' + esc(e.name) + '</b>' + (e.theme ? '<span class="theme">Thema: ' + esc(e.theme) + '</span>' : '') + '<span class="sub">' + sub + '</span>';
+          const tag = e.cancel ? '<span class="chip off">entfällt</span>' : e.swap ? '<span class="chip fest">Workshop</span>' : chip(e.lv);
+          return '<li class="aitem' + (e.cancel ? ' cancel' : '') + '"><time>' + esc(e.time) + '</time>' +
+            (e.href ? '<a class="what" href="' + e.href + '">' + what + '</a>' : '<div class="what">' + what + '</div>') + tag + '</li>';
+        }).join('') + '</ul></article>';
+    }).join('');
+    document.getElementById('agenda').innerHTML = html ||
+      '<p class="empty">Gerade stehen keine Termine im Kalender. Die nächste Kursreihe wird bald angekündigt, auf Telegram zuerst.</p>';
+    const more = document.getElementById('more');
+    more.hidden = groups.length <= 5;
+    more.textContent = showAll ? 'Weniger anzeigen' : 'Alle weiteren Termine anzeigen (' + groups.length + ' Tage)';
+    more.setAttribute('aria-expanded', String(showAll));
+  };
+
+  /* ---------- weekly plan with date strips ---------- */
+  const renderWeek = () => {
+    const days = [{ key: 'tue', title: 'Dienstag', venue: 'E-Werk' }, { key: 'thu', title: 'Donnerstag', venue: 'Tanzhalle' }];
+    document.getElementById('days').innerHTML = days.map(day =>
+      '<article class="day"><div class="day-head"><h3>' + day.title + '</h3><span class="venue">' + day.venue + '</span></div><ul class="slots">' +
+      COURSES.filter(c => c.day === day.key).map(c => {
+        let nextIdx = -1;
+        c.dates.forEach((x, i) => { if (nextIdx < 0 && x.date >= TODAY && !x.cancel) nextIdx = i; });
+        const held = c.dates.filter(x => !x.cancel);
+        const done = held.filter(x => x.date < TODAY).length;
+        const strip = '<ul class="dates" aria-label="Termine">' + c.dates.map((x, i) => {
+          let cls = x.date < TODAY ? 'past' : x.cancel ? 'cancel' : x.swap ? 'swap' : (i === nextIdx ? 'next' : '');
+          if (x.flag) cls += ' flag';
+          const sub = x.cancel ? 'entfällt' : x.swap ? 'Workshop' : (x.theme || (i === nextIdx ? (x.date === TODAY ? 'heute' : 'als Nächstes') : ''));
+          return '<li class="' + cls.trim() + '"' + (x.flag ? ' title="Laut Flyer und Kursseite: bitte prüfen"' : '') + '>' + dm(x.date) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</li>';
+        }).join('') + '</ul>';
+        const series = c.lv !== 'all' && c.lv !== 'gaf';
+        const open = series && done <= 1 && done < held.length;
+        let prog = '';
+        if (series) {
+          if (done >= held.length) prog = 'Kursreihe abgeschlossen · nächste Kursreihe wird angekündigt';
+          else if (done === 0) prog = 'Startet am ' + dm(held[0].date) + ' · erster Termin gratis';
+          else if (done === 1) prog = 'Termin 2 von ' + held.length + ' · letzte Chance zum Einstieg';
+          else prog = 'Termin ' + (done + 1) + ' von ' + held.length + ' · Einstieg wieder mit der nächsten Kursreihe';
+          prog = '<p class="progress">' + prog + '</p>';
+        }
+        return '<li class="slot' + (c.starter && open ? ' start' : '') + '" data-lv="' + c.lv + '">' +
+          '<div class="slot-top"><time>' + c.start + '–' + c.end + '</time><div class="what"><b>' + esc(c.name) + '</b><span>' + esc(c.place.replace('Tanzhalle · ', '')) + ' · ' + esc(c.who) + '</span></div>' + chip(c.lv) + '</div>' +
+          strip + prog + '</li>';
+      }).join('') + '</ul></article>').join('');
+    applyDim();
+  };
+  const applyDim = () => document.querySelectorAll('#days .slot').forEach(s => s.classList.toggle('dim', !matches(s.getAttribute('data-lv'))));
+
+  /* ---------- page order: promoted events above the classes ---------- */
+  const renderOrder = () => {
+    const main = document.getElementById('main');
+    SPECIALS.forEach(s => { document.getElementById(s.id).hidden = !visible(s); });
+    const order = ['hero']
+      .concat(SPECIALS.filter(promoted).map(s => s.id))
+      .concat(['kurse'])
+      .concat(SPECIALS.filter(s => visible(s) && !promoted(s)).map(s => s.id))
+      .concat(['neu', 'forro', 'news', 'community']);
+    order.forEach(id => main.appendChild(document.getElementById(id)));
+    const fest = SPECIALS[0], nav = document.getElementById('nav-fest');
+    nav.href = visible(fest) ? '#festival' : '#archiv';
+    nav.textContent = visible(fest) ? 'Festival' : 'Festivals';
+  };
+
+  /* ---------- hero: next date + event badge ---------- */
+  const pillFor = s => {
+    const n = daysUntil(s.countFrom);
+    if (n > 1) return 'In ' + n + ' Tagen';
+    if (n === 1) return 'Morgen';
+    if (TODAY <= s.end) return s.countFrom === s.end ? 'Heute!' : 'Läuft gerade!';
+    return '';
+  };
+  const renderHero = () => {
+    const next = allEntries().find(e => e.date >= TODAY && !e.cancel);
+    document.getElementById('next-up').textContent = next
+      ? (rel(next.date) || WD[parse(next.date).getDay()]) + ' ' + dm(next.date) + ' · ' + next.time + ' ' + next.name + ' · ' + next.place
+      : 'Die nächste Kursreihe wird bald angekündigt';
+    const live = SPECIALS.filter(visible).sort((a, b) => (promoted(b) - promoted(a)) || (a.countFrom < b.countFrom ? -1 : 1))[0];
+    const badge = document.getElementById('badge');
+    if (live) {
+      badge.href = '#' + live.id;
+      document.getElementById('badge-title').textContent = live.title;
+      document.getElementById('badge-when').textContent = live.when;
+      document.getElementById('badge-pill').textContent = pillFor(live) + (live.soldOut && TODAY < live.countFrom ? ' · ausverkauft' : '');
+    } else {
+      badge.href = 'https://t.me/Forrozin';
+      document.getElementById('badge-title').textContent = 'Neue Kursreihe';
+      document.getElementById('badge-when').textContent = 'Termine werden bald angekündigt';
+      document.getElementById('badge-pill').textContent = 'Auf Telegram folgen';
+    }
+    document.getElementById('xmas-pill').textContent = pillFor(SPECIALS[1]) || 'Vorbei';
+    document.getElementById('fest-pill').textContent = TODAY < SPECIALS[0].countFrom ? 'Pässe ausverkauft · ' + pillFor(SPECIALS[0]) : pillFor(SPECIALS[0]);
+    document.querySelectorAll('.fday').forEach(f => f.classList.toggle('is-today', f.getAttribute('data-date') === TODAY));
+  };
+
+  /* ---------- series end notice, news, archive ---------- */
+  const renderRest = () => {
+    const anyCourseLeft = COURSES.some(c => c.lv !== 'all' && c.dates.some(x => x.date >= TODAY && !x.cancel));
+    document.getElementById('series-end').hidden = anyCourseLeft;
+    const posts = POSTS.filter(p => p.d <= TODAY).slice(-3).reverse();
+    document.getElementById('news-list').innerHTML = posts.map(p => {
+      const dt = parse(p.d);
+      return '<a class="post" href="' + p.href + '" target="_blank" rel="noopener"><time datetime="' + p.d + '">' + dt.getDate() + '. ' + MONTHS[dt.getMonth()] + ' ' + dt.getFullYear() + '</time><h3>' + esc(p.t) + '</h3><p>' + esc(p.p) + '</p></a>';
+    }).join('');
+    const past = ARCHIVE.filter(a => a.end < TODAY).reverse();
+    document.getElementById('archive-list').innerHTML = past.map(a =>
+      '<li><a href="' + a.href + '" target="_blank" rel="noopener">' + esc(a.label) + ' <small>' + esc(a.when) + '</small></a></li>').join('') +
+      '<li><span>Nächstes Festival <small>wird hier angekündigt</small></span></li>';
+  };
+
+  const renderAll = () => { renderOrder(); renderHero(); renderAgenda(); renderWeek(); renderRest(); };
+
+  /* ---------- controls ---------- */
+  const sim = document.getElementById('sim');
+  sim.addEventListener('change', () => { TODAY = sim.value || realToday; showAll = false; renderAll(); });
+  document.querySelectorAll('.filter button').forEach(b => b.addEventListener('click', () => {
+    filter = b.dataset.f;
+    document.querySelectorAll('.filter button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    renderAgenda(); applyDim();
+  }));
+  document.querySelectorAll('.view button').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.v;
+    document.querySelectorAll('.view button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('view-agenda').hidden = v !== 'agenda';
+    document.getElementById('view-week').hidden = v !== 'week';
+  }));
+  document.getElementById('more').addEventListener('click', () => { showAll = !showAll; renderAgenda(); });
+
+  const mt = document.getElementById('menu-toggle'), nav = document.getElementById('main-nav');
+  mt.addEventListener('click', () => { const open = nav.classList.toggle('open'); mt.setAttribute('aria-expanded', String(open)); });
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { nav.classList.remove('open'); mt.setAttribute('aria-expanded', 'false'); }));
+
+  const nt = document.getElementById('notes-toggle');
+  nt.addEventListener('click', () => {
+    const on = document.body.classList.toggle('show-notes');
+    nt.setAttribute('aria-pressed', String(on));
+    nt.textContent = on ? 'Design-Notizen ausblenden' : 'Design-Notizen zeigen';
+  });
+
+  renderAll();
+}
+</script>
+</body>
+</html>
