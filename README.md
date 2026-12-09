@@ -1,15 +1,44 @@
 # Forrózin Freiburg website redesign
 
-Working folder for redesigning https://forrozinfreiburg.de/.
+Entwurf für eine neue Website von https://forrozinfreiburg.de/, als echtes WordPress-Theme.
 
-## Files
+**Ansehen:** https://wf-kourosh.github.io/forrozin-website/
+**Selbst ausprobieren (WordPress im Browser, nichts wird gespeichert):** Knopf "Selbst ausprobieren" oben auf der Seite.
 
-- `forrozin-homepage-mockup.html`: clickable homepage mockup (German). Open it in a browser, or view the published version: https://claude.ai/artifact/5nqBTe2uyREaCy9Z8RszoN
-  - "Datum simulieren" in the top bar shows how the homepage changes over time: events appear, move above the classes, then retire on their own.
-  - "Design-Notizen zeigen" explains why each section exists and lists problems found on the current site.
-  - All dates live in one data block at the top of the `<script>` (`COURSES`, `SPECIALS`, `POSTS`, `ARCHIVE`). That mirrors how an events plugin would work in WordPress.
+Die Vorschau ist für Suchmaschinen gesperrt (noindex, robots.txt) und als "Entwurf" gekennzeichnet.
 
-## What we know about the current site (checked Nov–Dec 2026)
+## Was die Vorschau zeigt
+
+- **Datum simulieren** (Leiste oben): wie sich die Startseite über die Zeit von selbst ändert. Events erscheinen, stehen eine Zeit lang ganz oben, rutschen unter die Kurse und wandern danach ins Archiv.
+- **Design-Notizen zeigen**: warum es welchen Abschnitt gibt, und was auf der jetzigen Seite auffiel.
+- **Flyer**: die Flyer für Telegram/Instagram stehen neben dem Event und lassen sich groß ansehen und herunterladen.
+- **Selbst ausprobieren**: öffnet ein temporäres WordPress (WordPress Playground) mit diesem Theme und den Demo-Inhalten. Dort kann man z. B. einen Kurstermin absagen oder ein Event anlegen und sieht die Startseite sofort reagieren.
+
+## Wie es aufgebaut ist
+
+- `theme/forrozin/`: WordPress-Block-Theme. Kursreihen (`fz_course`) und Sonder-Events (`fz_event`) mit eigenen Feldern in der Seitenleiste des Editors; die Startseite ordnet sich anhand der Daten selbst.
+  - Events: "Ankündigen ab", "Ganz oben: wie viele Tage vorher?" (Standard 7) und optional weitere Zeiträume mit eigenem Text (z. B. eine Woche ab Ticketverkauf).
+  - Kurse → "Kursreihe & Flyer": Überschrift und Flyer der aktuellen Kursreihe.
+  - Schriften selbst gehostet (DSGVO), keine externen Anfragen.
+- `theme/forrozin/demo/`: Demo-Inhalte (Stand Dezember 2026, Texte und Flyer von der jetzigen Website).
+- `tools/export.mjs`: startet WordPress lokal (WordPress Playground, ohne PHP/Docker), lädt alle Seiten und schreibt eine statische Kopie nach `dist/`.
+- `.github/workflows/pages.yml`: baut und veröffentlicht die Vorschau bei jedem Push auf `main` und jede Nacht.
+- `mockup/`: das erste klickbare HTML-Mockup.
+
+## Lokal starten
+
+```
+npm ci
+npm run dev       # WordPress auf http://127.0.0.1:9400, Login admin / password
+npm test          # Datumslogik
+npm run export    # statische Kopie nach dist/
+npm run preview   # dist/ unter http://localhost:4173/forrozin-website/
+```
+
+Das Theme kann später direkt auf das echte WordPress (immerda) installiert werden; der Demo-Modus (Banner, noindex) ist dort aus.
+
+## Notizen zur jetzigen Seite
+
 
 - WordPress 7.1.5 with the stock **Twenty Thirteen** theme (unmodified: `style.css` identical to the official 4.7, no child theme, no custom CSS). Header image from July 2014.
 - Hosted by **immerda.ch** (web server and mail). No public staging site found.
