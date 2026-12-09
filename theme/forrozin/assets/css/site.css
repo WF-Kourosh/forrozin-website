@@ -367,3 +367,18 @@ body.show-notes .note, .note.is-editor { display: block; }
 .ext-slots time { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
 .ext-slots span { color: var(--fz-muted); font-size: 14px; }
 .ext-foot { margin: 0; padding: 8px 20px 14px; font-size: 14px; color: var(--fz-muted); }
+
+/* Directions to the course room in the E-Werk (pattern weg-ewerk): three photos, swipeable on phones. */
+.wayfind { margin-top: 20px; background: var(--fz-surface); border: 1px solid var(--fz-line); border-radius: 16px; padding: 20px; scroll-margin-top: 90px; }
+.wayfind h3 { font-size: 22px; margin: 0 0 6px; }
+.wayfind .muted { color: var(--fz-muted); font-size: 15px; margin: 0 0 16px; }
+.wayfind-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.wayfind-steps .wp-block-image { margin: 0; }
+.wayfind-steps img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+.wayfind-steps figcaption { margin: 10px 0 0; font-size: 15px; line-height: 1.45; text-align: left; color: var(--fz-ink); }
+.wayfind-steps figcaption strong { color: var(--fz-mata); }
+@media (max-width: 700px) {
+	.wayfind { padding: 16px; }
+	.wayfind-steps { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+	.wayfind-steps .wp-block-image { scroll-snap-align: start; }
+}

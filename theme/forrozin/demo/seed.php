@@ -286,7 +286,9 @@ $xmas = $note( '<b>Event mit Ablaufdatum:</b> Erscheint ab der Ankündigung (04.
 		'<strong>20:00</strong><strong>Open-Level-Workshop</strong><br>Thema wird noch bekannt gegeben',
 		'<strong>21:30</strong><strong>Freies Tanzen &amp; Feiern</strong><br>Bringt gern weihnachtliche Snacks oder Getränke mit.',
 	), 'feier-steps' )
-	. "</div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->\n\n";
+	. "</div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->\n\n"
+	/* Directions only on the event page, not in its homepage section (see fz_section_content). */
+	. "<!-- wp:group {\"className\":\"event-details\",\"layout\":{\"type\":\"default\"}} -->\n<div class=\"wp-block-group event-details\"><!-- wp:pattern {\"slug\":\"forrozin/weg-ewerk\"} /--></div>\n<!-- /wp:group -->\n";
 
 fz_seed_upsert( 'fz_event', 'weihnachtsfeier-2026', array(
 	'post_title'   => 'Workshop & Weihnachtsfeier',

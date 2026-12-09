@@ -95,9 +95,11 @@ $osm = 'https://www.openstreetmap.org/search?query=';
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p><a href="<?php echo esc_url( $osm . rawurlencode( 'Eschholzstraße 77, Freiburg' ) ); ?>">Auf der Karte zeigen</a></p>
+<p><a href="#weg-ewerk">So findest du den Eingang</a> · <a href="<?php echo esc_url( $osm . rawurlencode( 'Eschholzstraße 77, Freiburg' ) ); ?>">Karte</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column --></div>
-<!-- /wp:columns --></div>
+<!-- /wp:columns -->
+
+<!-- wp:pattern {"slug":"forrozin/weg-ewerk"} /--></div>
 <!-- /wp:group --></section>
 <!-- /wp:group -->

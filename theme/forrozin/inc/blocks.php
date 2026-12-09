@@ -81,6 +81,21 @@ function fz_event_post( $slug ) {
 	return $p ? $p[0] : null;
 }
 
+/**
+ * The event's text for its homepage section: everything except groups marked "event-details"
+ * (travel details, directions), which only belong on the event's own page.
+ */
+function fz_section_content( $content ) {
+	$html = '';
+	foreach ( parse_blocks( $content ) as $b ) {
+		$class = isset( $b['attrs']['className'] ) ? (string) $b['attrs']['className'] : '';
+		if ( ! preg_match( '/(^|\s)event-details(\s|$)/', $class ) ) {
+			$html .= render_block( $b );
+		}
+	}
+	return $html;
+}
+
 /** One special event as a homepage section. */
 function fz_render_event_section( $s, $hidden, $today ) {
 	$post = fz_event_post( $s['id'] );
@@ -111,7 +126,7 @@ function fz_render_event_section( $s, $hidden, $today ) {
 				<span class="status-pill" data-fz-pill="<?php echo esc_attr( $s['id'] ); ?>"><?php echo esc_html( $pill ); ?></span>
 			</div>
 			<div class="fz-event-grid<?php echo $flyers ? ' has-flyers' : ''; ?>">
-				<div class="fz-event-body"><?php echo do_blocks( $post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
+				<div class="fz-event-body"><?php echo fz_section_content( $post->post_content ); // phpcs:ignore WordPress.Security.EscapeOutput -- block content. ?></div>
 				<?php echo $flyers; // phpcs:ignore -- escaped in fz_render_flyers(). ?>
 			</div>
 			<div class="fest-foot">

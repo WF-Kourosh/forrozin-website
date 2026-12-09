@@ -62,9 +62,10 @@ fz_seed_upsert( 'page', 'kurse', array(
 		. fz_seed_list( array(
 			'<strong>Keine Straßenschuhe:</strong> barfuß, in Socken oder mit Tanzschuhen.',
 			'<strong>Gepflegt kommen:</strong> Beim Forró kommt man sich nahe. Im Zweifel vorher duschen, etwas Frisches anziehen, ein Kaugummi hilft auch.',
-			'<strong>Wegbeschreibung E-Werk:</strong> Eschholzstraße 77, 1. Stock an der Hausrückseite, ganz hinten die Wendeltreppe hoch (über der Pizzeria).',
+			'<strong>E-Werk:</strong> Eschholzstraße 77, 1. Stock an der Hausrückseite, ganz hinten die Wendeltreppe hoch (über der Pizzeria). <a href="#weg-ewerk">Fotos vom Weg</a>',
 			'<strong>Tanzhalle:</strong> Markgrafenstraße 38, Straßenbahn 5 bis Dorfbrunnen oder Bus 14 bis Markgrafenstraße.',
 		) )
+		. "<!-- wp:pattern {\"slug\":\"forrozin/weg-ewerk\"} /-->\n"
 		. "<!-- wp:fz/flyers {\"source\":\"series\"} /-->\n",
 ) );
 
