@@ -11,6 +11,8 @@ const { core } = ctx.FZ;
 
 const TUE = ['2026-11-03', '2026-11-10', '2026-11-17', '2026-11-24', '2026-12-01', '2026-12-08', '2026-12-15'];
 const THU = ['2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26', '2026-12-03', '2026-12-10', '2026-12-17'];
+const WED = ['2026-12-09', '2026-12-16', '2026-12-23', '2027-01-13', '2027-02-10'];
+const UNI = { label: 'Unisport', url: 'https://example.org/forro', note: 'für Studierende & Uni-Beschäftigte' };
 const mk = (list, extra = {}) => list.map((date) => ({ date, ...(extra[date] || {}) }));
 
 const data = {
@@ -19,6 +21,9 @@ const data = {
     { id: 'b2', day: 'thu', start: '19:00', end: '20:00', name: 'Forró Basics 2', who: 'mit Isa & Fabi', place: 'Tanzhalle · Saal 4', venue: 'Tanzhalle', lv: '2', dates: mk(THU, { '2026-11-19': { cancel: 'nur Basics 1' } }) },
     { id: 'b1', day: 'thu', start: '20:00', end: '21:15', name: 'Forró Basics 1', who: 'mit Isa & Fabi', place: 'Tanzhalle · Saal 1', venue: 'Tanzhalle', lv: '1', starter: true, dates: mk(THU, { '2026-11-26': { swap: 'Pre-Party-Workshop' } }) },
     { id: 'ft', day: 'tue', start: '22:15', end: '24:00', name: 'Freies Tanzen', who: 'offen für alle', place: 'E-Werk', venue: 'E-Werk', lv: 'all', dates: mk(TUE) },
+    // Unisport: someone else's courses, shown as one compact line (never as agenda rows)
+    { id: 'um', day: 'wed', start: '17:30', end: '19:00', name: 'Unisport Mittelstufe', who: '', place: 'Turnhalle', venue: 'Turnhalle', lv: '3', ext: UNI, dates: mk(WED) },
+    { id: 'ua', day: 'wed', start: '19:00', end: '20:30', name: 'Unisport Anfänger:innen', who: '', place: 'Turnhalle', venue: 'Turnhalle', lv: '1', ext: UNI, dates: mk(WED) },
   ],
   specials: [
     { id: 'festival', style: 'festival', title: 'Forrózin Freiburg Festival', when: '27.–29.11.', announce: '2026-10-30', countFrom: '2026-11-27', end: '2026-11-29', soldOut: true,
@@ -94,4 +99,13 @@ test('cancelled dates are skipped and progress tracks the join window', () => {
   assert.equal(core.matches('2', 'new'), true);
   assert.equal(core.matches('4', 'new'), false);
   assert.equal(core.matches('special', 'exp'), true);
+});
+
+test('Unisport: one compact line, never in the agenda or the "next" line', () => {
+  const t = '2026-12-10';
+  assert.equal(core.entries(data).some((e) => e.name.startsWith('Unisport')), false);
+  const [g] = core.ext(data, t);
+  assert.deepEqual([...g.items.map((i) => i.time + ' ' + i.name)], ['17:30 Mittelstufe', '19:00 Anfänger:innen']);
+  assert.deepEqual({ ...core.extText(g, t) }, { title: 'Mittwochs außerdem: Forró beim Unisport', times: '17:30 Mittelstufe · 19:00 Anfänger:innen', when: 'nächster Termin Mi 16.12., bis 10.02.' });
+  assert.equal(core.extText(core.ext(data, '2027-03-01')[0], '2027-03-01').when, 'neue Kurse zum Semesterstart');
 });

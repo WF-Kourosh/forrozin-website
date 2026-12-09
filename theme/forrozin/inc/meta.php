@@ -24,6 +24,10 @@ add_action( 'init', function () {
 		'fz_level'    => array( 'string', '1' ),
 		'fz_starter'  => array( 'boolean', false ),
 		'fz_dates'    => array( 'string', '[]' ),
+		/* Courses run by someone else (e.g. Unisport): shown compactly with a sign-up link. */
+		'fz_ext_label' => array( 'string', '' ),
+		'fz_ext_url'   => array( 'string', '' ),
+		'fz_ext_note'  => array( 'string', '' ),
 	);
 	foreach ( $course as $key => $def ) {
 		register_post_meta( 'fz_course', $key, array(

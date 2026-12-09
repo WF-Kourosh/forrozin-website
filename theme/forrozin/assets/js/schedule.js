@@ -44,13 +44,13 @@
 			return 'Vorbei';
 		},
 		matches( lv, filter ) {
-			if ( filter === 'all' || lv === 'all' || lv === 'special' ) return true;
+			if ( filter === 'all' || lv === 'all' || lv === 'special' || lv === 'ext' ) return true;
 			if ( filter === 'new' ) return lv === '1' || lv === '2';
 			return lv === '3' || lv === '4' || lv === '5' || lv === 'gaf';
 		},
 		entries( data ) {
 			const out = [];
-			data.courses.forEach( ( c ) => c.dates.forEach( ( x ) => out.push( {
+			data.courses.filter( ( c ) => ! c.ext ).forEach( ( c ) => c.dates.forEach( ( x ) => out.push( {
 				date: x.date, time: c.start + '–' + c.end, sort: c.start, name: c.name, who: c.who, place: c.place, lv: c.lv,
 				cancel: x.cancel || '', swap: x.swap || '', theme: x.theme || '',
 			} ) ) );
@@ -82,7 +82,31 @@
 			return out;
 		},
 		seriesOver( data, today ) {
-			return ! data.courses.some( ( c ) => c.lv !== 'all' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
+			return ! data.courses.some( ( c ) => ! c.ext && c.lv !== 'all' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
+		},
+		/* External courses (e.g. Unisport), grouped by sign-up link: one compact line each. */
+		ext( data, today ) {
+			const groups = [];
+			data.courses.filter( ( c ) => c.ext ).forEach( ( c ) => {
+				let g = groups.find( ( x ) => x.url === c.ext.url );
+				if ( ! g ) groups.push( g = { label: c.ext.label, url: c.ext.url, note: c.ext.note, day: c.day, place: c.place, items: [], next: null, last: null } );
+				const name = c.ext.label && c.name.indexOf( c.ext.label + ' ' ) === 0 ? c.name.slice( c.ext.label.length + 1 ) : c.name;
+				g.items.push( { time: c.start, end: c.end, name, who: c.who } );
+				c.dates.forEach( ( x ) => {
+					if ( x.cancel ) return;
+					if ( x.date >= today && ( ! g.next || x.date < g.next ) ) g.next = x.date;
+					if ( ! g.last || x.date > g.last ) g.last = x.date;
+				} );
+			} );
+			groups.forEach( ( g ) => g.items.sort( ( a, b ) => ( a.time < b.time ? -1 : 1 ) ) );
+			return groups;
+		},
+		extText( g, today ) {
+			const days = { mon: 'Montags', tue: 'Dienstags', wed: 'Mittwochs', thu: 'Donnerstags', fri: 'Freitags', sat: 'Samstags', sun: 'Sonntags' };
+			const when = g.next
+				? 'nächster Termin ' + ( g.next === today ? 'heute' : WD[ parse( g.next ).getDay() ] + ' ' + dm( g.next ) ) + ', bis ' + dm( g.last )
+				: 'neue Kurse zum Semesterstart';
+			return { title: ( days[ g.day ] || '' ) + ' außerdem: Forró beim ' + g.label, times: g.items.map( ( i ) => i.time + ' ' + i.name ).join( ' · ' ), when };
 		},
 		progress( c, today ) {
 			const held = c.dates.filter( ( x ) => ! x.cancel );
@@ -160,6 +184,15 @@
 						( e.href ? '<a class="what" href="' + esc( e.href ) + '">' + what + '</a>' : '<div class="what">' + what + '</div>' ) + tag + '</li>';
 				} ).join( '' ) + '</ul></article>';
 		} ).join( '' ) || '<p class="empty">Gerade stehen keine Termine im Kalender. Die nächste Kursreihe wird bald angekündigt, auf Telegram zuerst.</p>';
+		const extBox = $( '[data-fz="ext"]' );
+		if ( extBox ) {
+			extBox.innerHTML = core.ext( data, today ).map( ( g ) => {
+				const t = core.extText( g, today );
+				return '<p class="ext-line"><span class="ext-tag">' + esc( g.label ) + '</span><span class="ext-body"><b>' + esc( t.title ) + '</b> ' + esc( t.times ) +
+					'<span class="sub">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + '</span></span>' +
+					'<a class="ext-link" href="' + esc( g.url ) + '">Zur Anmeldung</a></p>';
+			} ).join( '' );
+		}
 		const more = $( '[data-fz="more"]' );
 		if ( more ) {
 			more.hidden = groups.length <= 5;
@@ -173,9 +206,9 @@
 		if ( ! box ) return;
 		const today = state.today;
 		const dayNames = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag' };
-		const order = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ].filter( ( d ) => data.courses.some( ( c ) => c.day === d ) );
+		const order = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ].filter( ( d ) => data.courses.some( ( c ) => c.day === d && ! c.ext ) );
 		box.innerHTML = order.map( ( day ) => {
-			const courses = data.courses.filter( ( c ) => c.day === day );
+			const courses = data.courses.filter( ( c ) => c.day === day && ! c.ext );
 			const venue = courses[ 0 ] ? courses[ 0 ].venue : '';
 			return '<article class="day"><div class="day-head"><h3>' + dayNames[ day ] + '</h3><span class="venue">' + esc( venue ) + '</span></div><ul class="slots">' +
 				courses.map( ( c ) => {
@@ -194,7 +227,12 @@
 						'<div class="slot-top"><time>' + esc( c.start ) + '–' + esc( c.end ) + '</time><div class="what"><b>' + esc( c.name ) + '</b><span>' + esc( room ) + ( c.who ? ' · ' + esc( c.who ) : '' ) + '</span></div>' + chip( c.lv ) + '</div>' +
 						strip + ( prog.text ? '<p class="progress">' + esc( prog.text ) + '</p>' : '' ) + '</li>';
 				} ).join( '' ) + '</ul></article>';
-		} ).join( '' );
+		} ).join( '' ) + core.ext( data, today ).map( ( g ) => {
+				const t = core.extText( g, today );
+				return '<article class="day ext"><div class="day-head"><h3>' + esc( dayNames[ g.day ] || '' ) + ' · ' + esc( g.label ) + '</h3><span class="venue">' + esc( g.place ) + '</span></div>' +
+					'<ul class="ext-slots">' + g.items.map( ( i ) => '<li><time>' + esc( i.time ) + '–' + esc( i.end ) + '</time> <b>' + esc( i.name ) + '</b>' + ( i.who ? ' <span>' + esc( i.who ) + '</span>' : '' ) + '</li>' ).join( '' ) + '</ul>' +
+					'<p class="ext-foot">' + ( g.note ? esc( g.note ) + ' · ' : '' ) + esc( t.when ) + ' · <a href="' + esc( g.url ) + '">Zur Anmeldung</a></p></article>';
+			} ).join( '' );
 		applyDim();
 	}
 

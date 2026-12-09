@@ -28,6 +28,7 @@ $today = fz_today();
 	<div data-fz="view-agenda">
 		<div class="agenda" data-fz="agenda"><?php echo fz_render_agenda_fallback( $today ); // phpcs:ignore -- escaped inside. ?></div>
 		<button type="button" class="more" data-fz="more" aria-expanded="false" hidden>Alle weiteren Termine anzeigen</button>
+		<div class="ext" data-fz="ext"></div>
 	</div>
 	<div data-fz="view-week" hidden>
 		<div class="days" data-fz="days"></div>

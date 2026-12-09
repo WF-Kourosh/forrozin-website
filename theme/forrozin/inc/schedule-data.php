@@ -78,6 +78,7 @@ function fz_course_from_post( $post ) {
 	} );
 	$place = (string) $m( 'fz_place' );
 	$room  = (string) $m( 'fz_room' );
+	$ext   = (string) $m( 'fz_ext_url' );
 	return array(
 		'id'      => $post->post_name,
 		'day'     => (string) $m( 'fz_weekday' ),
@@ -90,6 +91,11 @@ function fz_course_from_post( $post ) {
 		'lv'      => (string) $m( 'fz_level' ),
 		'starter' => (bool) $m( 'fz_starter' ),
 		'dates'   => $dates,
+		'ext'     => '' === $ext ? null : array(
+			'label' => (string) $m( 'fz_ext_label' ),
+			'url'   => $ext,
+			'note'  => (string) $m( 'fz_ext_note' ),
+		),
 	);
 }
 
@@ -231,6 +237,9 @@ function fz_flyers_data( $ids, $post = null ) {
 function fz_all_entries() {
 	$out = array();
 	foreach ( fz_courses_data() as $c ) {
+		if ( ! empty( $c['ext'] ) ) {
+			continue; // External courses (Unisport) get their own compact line, not agenda rows.
+		}
 		foreach ( $c['dates'] as $d ) {
 			$out[] = array(
 				'date'   => $d['date'],

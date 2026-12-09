@@ -350,3 +350,20 @@ body.show-notes .note, .note.is-editor { display: block; }
 .page-wrap .wp-block-post-content .wp-block-columns + .wp-block-columns { margin-top: 16px; }
 /* Long event details (Anreise, Übernachten …) only on the event page, not on the homepage. */
 .fz-event .event-details { display: none; }
+
+/* External courses (Unisport): one compact line under the agenda, a slim strip in the weekly plan. */
+.ext:empty { display: none; }
+.ext { margin-top: 16px; display: grid; gap: 10px; }
+.ext-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; padding: 12px 16px; border: 1px dashed var(--fz-line); border-radius: 14px; font-size: 15px; }
+.ext-tag { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--fz-ink-fixed); color: var(--fz-sun); }
+.ext-body { flex: 1 1 320px; min-width: 0; }
+.ext-body .sub { display: block; font-size: 14px; color: var(--fz-muted); }
+.ext-link, .ext-foot a { font-weight: 700; color: var(--fz-mata); }
+.ext-link::after, .ext-foot a::after { content: " ↗"; }
+.day.ext { grid-column: 1 / -1; border-style: dashed; }
+.day.ext .day-head { padding: 12px 20px; }
+.day.ext .day-head h3 { font-size: 20px; }
+.ext-slots { list-style: none; margin: 0; padding: 12px 20px 0; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: 15px; }
+.ext-slots time { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.ext-slots span { color: var(--fz-muted); font-size: 14px; }
+.ext-foot { margin: 0; padding: 8px 20px 14px; font-size: 14px; color: var(--fz-muted); }

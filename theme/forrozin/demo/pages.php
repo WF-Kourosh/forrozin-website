@@ -47,7 +47,7 @@ fz_seed_upsert( 'page', 'kurse', array(
 			array( 'Freies Tanzen', 'Dienstags ab 22:15 im E-Werk und donnerstags ab 21:15 in der Tanzhalle, Saal 1. Offen für alle.' ),
 			array( 'Fortgeschrittene · Level 5', 'Pausiert gerade. Zuletzt donnerstags mit Marina &amp; Nikolai.' ),
 		) )
-		. fz_seed_p( 'Mittwochs gibt es außerdem Forró beim Hochschulsport der Uni Freiburg: ' . $link( 'unisport', 'mehr zum Unisport-Kurs' ) . '.' )
+		. fz_seed_p( 'Mittwochs gibt es außerdem Forró beim Unisport, für Studierende und Uni-Beschäftigte: ' . $link( 'unisport', 'mehr zum Unisport-Kurs' ) . '.' )
 		. fz_seed_h( 'So läuft eine Kursreihe' )
 		. fz_seed_list( array(
 			'<strong>7 Termine</strong>, eine feste Gruppe, die Inhalte bauen aufeinander auf.',
@@ -72,14 +72,21 @@ fz_seed_upsert( 'page', 'kurse', array(
 fz_seed_upsert( 'page', 'unisport', array(
 	'post_title'   => 'Forró beim Unisport',
 	'menu_order'   => 2,
-	'post_content' => fz_note( '<b>Veraltet entdeckt:</b> Die bisherige Unisport-Seite zeigt noch das Sommersemester 2026 (22.04.–22.07.). Mit einem "gültig bis"-Datum könnte die Website so etwas selbst als veraltet markieren.' ) . "\n\n"
-		. fz_seed_p( 'Beim Hochschulsport der Uni Freiburg gibt es Forró für Anfänger:innen und eine Mittelstufe, die auf dem letzten Semester aufbaut.', 'lede' )
+	'post_content' => fz_note( '<b>Immer aktuell:</b> Die bisherige Unisport-Seite zeigte noch das Sommersemester. Jetzt sind die Unisport-Kurse eine Kursreihe wie die anderen, nur mit "Anmeldung woanders": Terminplan und Wochenplan zeigen sie als eine kurze Zeile mit Link, und nach dem Semester verschwinden sie von selbst.' ) . "
+
+"
+		. fz_seed_p( 'Beim Hochschulsport der Uni Freiburg gibt es Forró für Studierende und Uni-Beschäftigte, mit Anmeldung über den Hochschulsport. Für alle anderen sind unsere ' . $link( 'kurse', 'Kurse dienstags und donnerstags' ) . ' offen.', 'lede' )
 		. fz_seed_cards( array(
-			array( 'Mittelstufe', 'Mittwochs 17:30–19:00' ),
-			array( 'Anfänger:innen', 'Mittwochs 19:00–20:30' ),
+			array( 'Mittelstufe', 'Mittwochs 17:30–19:00. Für alle, die schon einen Anfänger:innen-Kurs gemacht haben oder seit etwa einem Jahr tanzen.' ),
+			array( 'Anfänger:innen', 'Mittwochs 19:00–20:30. Ohne Vorkenntnisse.' ),
 		) )
-		. fz_seed_p( 'Sommersemester 2026: 22.04. bis 22.07.2026, in der Turnhalle beim Institut für Sportwissenschaft.' )
-		. fz_seed_p( '<a href="https://www.hochschulsport-freiburg.de/angebote/aktueller_zeitraum/_Forr_.html">Anmeldung und weitere Infos beim Hochschulsport</a>' ),
+		. fz_seed_list( array(
+			'<strong>Wintersemester 26/27:</strong> 28.10.2026 bis 10.02.2027, Pause über Weihnachten und Neujahr',
+			'<strong>Ort:</strong> Turnhalle, Schwarzwaldstraße 175',
+			'<strong>Unterricht:</strong> Lisa Blaschke &amp; Philipp von Flotow',
+			'<strong>Anmeldung</strong> einzeln, als Leader oder Follower. Die Rolle bleibt im Kurs gleich, die Partner:innen wechseln.',
+		) )
+		. fz_seed_p( '<a href="https://www.hochschulsport-freiburg.de/angebote/aktueller_zeitraum/_Forr_.html">Zur Anmeldung beim Hochschulsport</a>' ),
 ) );
 
 /* ---------- Was ist Forró? ---------- */

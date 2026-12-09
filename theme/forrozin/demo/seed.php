@@ -133,6 +133,22 @@ foreach ( $courses as $i => $c ) {
 	) );
 }
 
+/* Unisport (Hochschulsport, Wintersemester 26/27): someone else's courses, shown compactly with a sign-up link. */
+$uni_dates = fz_seed_dates( array( '2026-10-28', '2026-11-04', '2026-11-11', '2026-11-18', '2026-11-25', '2026-12-02', '2026-12-09', '2026-12-16', '2026-12-23', '2027-01-13', '2027-01-20', '2027-01-27', '2027-02-03', '2027-02-10' ) );
+$uni       = array(
+	'fz_weekday'   => 'wed',
+	'fz_place'     => 'Turnhalle Schwarzwaldstr. 175',
+	'fz_room'      => '',
+	'fz_teachers'  => 'mit Lisa & Philipp',
+	'fz_starter'   => false,
+	'fz_dates'     => $uni_dates,
+	'fz_ext_label' => 'Unisport',
+	'fz_ext_url'   => 'https://www.hochschulsport-freiburg.de/angebote/aktueller_zeitraum/_Forr_.html',
+	'fz_ext_note'  => 'für Studierende & Uni-Beschäftigte, Anmeldung beim Hochschulsport',
+);
+fz_seed_upsert( 'fz_course', 'unisport-mittelstufe', array( 'post_title' => 'Unisport Mittelstufe', 'menu_order' => 20 ), array_merge( $uni, array( 'fz_start' => '17:30', 'fz_end' => '19:00', 'fz_level' => '3' ) ) );
+fz_seed_upsert( 'fz_course', 'unisport-anfaenger', array( 'post_title' => 'Unisport Anfänger:innen', 'menu_order' => 21 ), array_merge( $uni, array( 'fz_start' => '19:00', 'fz_end' => '20:30', 'fz_level' => '1' ) ) );
+
 /* ---------------- flyers (from forrozinfreiburg.de, in demo/flyers) ---------------- */
 function fz_seed_flyer( $file, $title ) {
 	$found = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => '_fz_seed_file', 'meta_value' => $file, 'posts_per_page' => 1, 'fields' => 'ids' ) );

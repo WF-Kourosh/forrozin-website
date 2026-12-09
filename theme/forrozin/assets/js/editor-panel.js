@@ -86,6 +86,14 @@
 					el( C.ToggleControl, { label: 'Einstiegskurs ("Hier starten")', checked: !! meta.fz_starter, onChange: ( v ) => set( 'fz_starter', v ), __nextHasNoMarginBottom: true } )
 				)
 			),
+			el( Panel, { name: 'fz-course-ext', title: 'Anmeldung woanders (z. B. Unisport)', initialOpen: !! meta.fz_ext_url },
+				el( 'div', { style: { display: 'grid', gap: '10px' } },
+					el( 'p', { style: { margin: 0 } }, 'Nur für Kurse, die jemand anders anbietet. Mit Link erscheinen sie nicht einzeln im Terminplan, sondern als eine kurze Zeile mit Link zur Anmeldung.' ),
+					Text( 'Name', meta.fz_ext_label, ( v ) => set( 'fz_ext_label', v ), { placeholder: 'Unisport' } ),
+					Text( 'Link zur Anmeldung', meta.fz_ext_url, ( v ) => set( 'fz_ext_url', v ), { type: 'url' } ),
+					Text( 'Für wen?', meta.fz_ext_note, ( v ) => set( 'fz_ext_note', v ), { placeholder: 'für Studierende & Uni-Beschäftigte' } )
+				)
+			),
 			el( Panel, { name: 'fz-course-dates', title: 'Termine (' + dates.length + ')', initialOpen: true },
 				el( 'p', { style: { marginTop: 0 } }, 'Jeder Termin einzeln. Fällt einer aus, Status auf "entfällt" stellen und den Grund eintragen: Die Website zeigt ihn dann überall durchgestrichen.' ),
 				el( RowList, {
