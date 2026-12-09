@@ -25,6 +25,14 @@ Die Vorschau ist für Suchmaschinen gesperrt (noindex, robots.txt) und als "Entw
 - `.github/workflows/pages.yml`: baut und veröffentlicht die Vorschau bei jedem Push auf `main` und jede Nacht.
 - `mockup/`: das erste klickbare HTML-Mockup.
 
+## Vorschau neu bauen
+
+Die Vorschau baut sich bei jedem Push auf `main` und jede Nacht neu. Von Hand: auf GitHub unter **Actions → Showcase auf GitHub Pages → Run workflow**, oder
+
+```
+gh workflow run pages.yml --ref main
+```
+
 ## Lokal starten
 
 ```
