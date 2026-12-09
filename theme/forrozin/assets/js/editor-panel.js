@@ -28,11 +28,12 @@
 	}
 
 	/* A list of rows, each with the given fields. Used for course dates and event programme entries. */
-	function RowList( { rows, onChange, fields, addLabel, newRow } ) {
+	function RowList( { rows, onChange, fields, addLabel, newRow, warn } ) {
 		const update = ( i, key, value ) => onChange( rows.map( ( r, j ) => ( j === i ? Object.assign( {}, r, { [ key ]: value } ) : r ) ) );
 		const remove = ( i ) => onChange( rows.filter( ( _, j ) => j !== i ) );
 		return el( 'div', { className: 'fz-rows' },
 			rows.map( ( row, i ) => el( 'div', { key: i, style: { borderTop: '1px solid #ddd', padding: '10px 0', display: 'grid', gap: '6px' } },
+				warn && warn( row ) ? el( C.Notice, { status: 'warning', isDismissible: false }, warn( row ) ) : null,
 				fields.map( ( f ) => f.options
 					? el( C.SelectControl, { key: f.key, label: f.label, value: row[ f.key ] || f.options[ 0 ].value, options: f.options, onChange: ( v ) => update( i, f.key, v ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } )
 					: f.toggle
@@ -92,6 +93,15 @@
 					onChange: ( v ) => set( 'fz_dates', JSON.stringify( v ) ),
 					addLabel: '+ Termin hinzufügen',
 					newRow: ( last ) => ( { date: plusWeek( last ), status: 'ok' } ),
+					warn: ( row ) => {
+						// Catches the kind of mistake found on the old site (a Thursday course dated on a Tuesday).
+						if ( ! /^d{4}-d{2}-d{2}$/.test( row.date || '' ) || ! meta.fz_weekday ) return null;
+						const p = row.date.split( '-' ).map( Number );
+						const day = [ 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ][ new Date( p[ 0 ], p[ 1 ] - 1, p[ 2 ] ).getDay() ];
+						if ( day === meta.fz_weekday ) return null;
+						const names = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag' };
+						return 'Der ' + row.date.slice( 8, 10 ) + '.' + row.date.slice( 5, 7 ) + '. ist ein ' + names[ day ] + ', die Kursreihe ist am ' + names[ meta.fz_weekday ] + '. Bitte Datum prüfen.';
+					},
 					fields: [
 						{ key: 'date', label: 'Datum', type: 'date' },
 						{ key: 'status', label: 'Status', options: [ { value: 'ok', label: 'findet statt' }, { value: 'cancel', label: 'entfällt' }, { value: 'swap', label: 'geändert (z. B. Workshop)' } ] },

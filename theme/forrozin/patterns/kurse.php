@@ -36,6 +36,6 @@
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
-<?php echo fz_note( '<b>Aufgefallen:</b> Flyer und Kursseiten nennen für die <b>Donnerstagskurse den 15.12.</b> als letzten Termin, das ist aber ein Dienstag (im Wochenplan rot gestrichelt). In einem Kalender fallen solche Widersprüche sofort auf.' ); // phpcs:ignore ?></div>
+<?php echo fz_note( '<b>Aufgefallen:</b> Flyer und Kursseiten nennen für die <b>Donnerstagskurse den 15.12.</b> als letzten Termin, das ist aber ein Dienstag. Hier steht deshalb der 17.12. (bitte bestätigen). Im Editor warnt die Website, wenn ein Termin nicht auf den Wochentag der Kursreihe fällt.' ); // phpcs:ignore ?></div>
 <!-- /wp:group --></section>
 <!-- /wp:group -->

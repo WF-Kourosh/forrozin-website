@@ -95,8 +95,9 @@ function fz_seed_day( $date, $title, $hours, $items, $price = '' ) {
 
 /* ---------------- course series ---------------- */
 $tue = array( '2026-11-03', '2026-11-10', '2026-11-17', '2026-11-24', '2026-12-01', '2026-12-08', '2026-12-15' );
-$thu = array( '2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26', '2026-12-03', '2026-12-10', '2026-12-15' );
-$chk = array( '2026-12-15' => array( 'flag' => true, 'note' => 'Datum prüfen: 15.12. ist ein Dienstag' ) );
+// The old site lists 15.12. as the last Thursday date, but that is a Tuesday; the demo uses 17.12. (see the note in patterns/kurse.php).
+$thu = array( '2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26', '2026-12-03', '2026-12-10', '2026-12-17' );
+$chk = array();
 
 $courses = array(
 	array( 'mittelstufe-2', 'Forró Mittelstufe 2', 'tue', '20:00', '21:00', 'E-Werk', '', 'mit Marina', '4', false, fz_seed_dates( $tue ) ),
@@ -113,10 +114,10 @@ $courses = array(
 			array( 'date' => '2026-11-26', 'status' => 'cancel', 'note' => 'entfällt (Festival)' ),
 			array( 'date' => '2026-12-03', 'status' => 'ok', 'theme' => 'Pescaria' ),
 			array( 'date' => '2026-12-10', 'status' => 'ok', 'theme' => 'Corte' ),
-			array( 'date' => '2026-12-15', 'status' => 'ok', 'theme' => 'Manteiga', 'flag' => true ),
+			array( 'date' => '2026-12-17', 'status' => 'ok', 'theme' => 'Manteiga' ),
 		) ),
 	array( 'freies-tanzen-donnerstag', 'Freies Tanzen', 'thu', '21:15', '24:00', 'Tanzhalle', 'Saal 1', 'offen für alle', 'all', false,
-		fz_seed_dates( array( '2026-11-05', '2026-11-12', '2026-11-19', '2026-12-03', '2026-12-10' ) ) ),
+		fz_seed_dates( array( '2026-11-05', '2026-11-12', '2026-11-19', '2026-12-03', '2026-12-10', '2026-12-17' ) ) ),
 );
 foreach ( $courses as $i => $c ) {
 	fz_seed_upsert( 'fz_course', $c[0], array( 'post_title' => $c[1], 'menu_order' => $i + 1 ), array(
