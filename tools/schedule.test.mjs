@@ -118,7 +118,7 @@ test('a finished course left published does not make the next series look runnin
 test('equal start dates or times keep their order', () => {
   const a = { ...data.specials[1], id: 'a', countFrom: '2026-12-22' };
   const z = { ...data.specials[1], id: 'z', countFrom: '2026-12-22' };
-  assert.equal(core.badge({ courses: [], specials: [a, z] }, '2026-12-20').url, a.url);
+  assert.equal(core.badge({ courses: [], specials: [a, z] }, '2026-12-20').href, '#event-a');
   const g = core.ext({ courses: [
     { ...data.courses[4], id: 'x1', name: 'Unisport Erste', start: '18:00' },
     { ...data.courses[4], id: 'x2', name: 'Unisport Zweite', start: '18:00' },

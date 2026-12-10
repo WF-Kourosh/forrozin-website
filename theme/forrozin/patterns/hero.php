@@ -40,10 +40,12 @@ defined( 'ABSPATH' ) || exit;
 <!-- wp:column {"width":"42%"} -->
 <div class="wp-block-column" style="flex-basis:42%"><!-- wp:group {"className":"photo","layout":{"type":"default"}} -->
 <div class="wp-block-group photo"><!-- wp:fz/event-badge /-->
+<?php if ( fz_demo_mode() ) : /* placeholder caption: only in the showcase, never on the real site */ ?>
 
 <!-- wp:paragraph {"className":"cap"} -->
 <p class="cap">Platz für euer bestes Tanzfoto (Querformat geht auch)</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+<?php endif; ?></div>
 <!-- /wp:group --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>

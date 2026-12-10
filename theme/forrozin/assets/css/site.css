@@ -37,6 +37,12 @@
 html { scroll-padding-top: 90px; }
 body { margin: 0; background: var(--fz-bg); color: var(--fz-ink); font-family: var(--fz-body); overflow-x: clip; }
 :focus-visible { outline: 3px solid var(--fz-sky); outline-offset: 2px; border-radius: 4px; }
+/* Older posts written in the classic editor (Twenty Thirteen era): plain <img>, [caption] and embeds keep to the column. */
+:where(.wp-block-post-content, .fz-event-body) :is(img, video, iframe, embed, object) { max-width: 100%; }
+:where(.wp-block-post-content, .fz-event-body) img { height: auto; }
+:where(.wp-block-post-content, .fz-event-body) .wp-caption { max-width: 100%; }
+:where(.wp-block-post-content, .fz-event-body) .wp-caption-text { font-size: .9em; opacity: .8; margin-top: .3em; }
+:where(.wp-block-post-content, .fz-event-body) img.aligncenter, :where(.wp-block-post-content, .fz-event-body) .wp-caption.aligncenter { display: block; margin-inline: auto; }
 h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -0.01em; margin: 0; }
 .wp-site-blocks > * + *, .fz-main > * + * { margin-block-start: 0; }
 .fz-main > * { margin-block: 0; }
@@ -95,8 +101,6 @@ header.wp-block-template-part { position: sticky; top: var(--wp-admin--admin-bar
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'%3E%3Cg fill='rgba(0,0,0,.35)'%3E%3Ccircle cx='170' cy='190' r='26'/%3E%3Ccircle cx='232' cy='178' r='24'/%3E%3Cpath d='M140 230q30-14 60 0l18 120-20 110h-18l-10-100-14 100h-18l6-120z'/%3E%3Cpath d='M210 218q30-10 52 6l-4 96 30 140h-20l-28-110-10 110h-18l4-130z'/%3E%3C/g%3E%3C/svg%3E") center bottom / cover no-repeat,
     radial-gradient(circle at 30% 25%, rgba(255,255,255,.18) 0 12%, transparent 13%),
     linear-gradient(160deg, #7B2418 0%, #B23A26 45%, #3A120C 100%); }
-/* Placeholder caption for the photo box: only in the showcase, never on the real site. */
-body:not(.fz-demo) .photo .cap { display: none; }
 .photo .cap { position: absolute; left: 14px; right: 14px; bottom: 14px; color: #fff; font-size: 13px; font-weight: 600; background: rgba(0,0,0,.45); border-radius: 10px; padding: 8px 12px; margin: 0; }
 .badge { position: absolute; top: 16px; right: 16px; background: var(--fz-surface); color: var(--fz-ink); border: 2px solid var(--fz-ink-fixed); border-radius: 14px; padding: 12px 14px; max-width: min(240px, calc(100% - 32px)); box-shadow: 4px 4px 0 var(--fz-ink-fixed); text-decoration: none; display: block; margin: 0; }
 .badge b { display: block; font-family: var(--fz-display); font-size: 18px; line-height: 1.1; }

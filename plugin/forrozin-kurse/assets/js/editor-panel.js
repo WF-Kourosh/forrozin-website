@@ -194,7 +194,8 @@
 	/* Flyer picker using the media library. */
 	function FlyerPicker( { ids, onChange } ) {
 		const MediaUpload = wp.blockEditor && wp.blockEditor.MediaUpload;
-		const media = useSelect( ( s ) => ids.map( ( id ) => s( 'core' ).getMedia( id ) ), [ ids.join( ',' ) ] );
+		/* 'postType', 'attachment': the 'root', 'media' entity (getMedia) is deprecated since WordPress 6.9. */
+		const media = useSelect( ( s ) => ids.map( ( id ) => s( 'core' ).getEntityRecord( 'postType', 'attachment', id ) ), [ ids.join( ',' ) ] );
 		return el( 'div', { style: { display: 'grid', gap: '10px' } },
 			el( 'p', { style: { margin: 0 } }, 'Die Flyer, die ihr für Telegram und Instagram macht. Die ersten zwei erscheinen auf der Startseite, alle auf der Event-Seite, zum Ansehen und Herunterladen.' ),
 			el( 'div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' } },

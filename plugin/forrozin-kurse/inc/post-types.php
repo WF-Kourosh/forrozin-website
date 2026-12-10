@@ -238,9 +238,10 @@ add_filter( 'old_slug_redirect_post_id', function ( $post_id ) {
 /*
  * Every other public list: search, feeds, the REST collection and REST search (/wp/v2/search).
  * Single pages are left to the check above, so an author can still open their own event.
+ * admin-ajax.php counts as "admin" too, but other plugins answer public visitors there: keep hiding.
  */
 add_action( 'pre_get_posts', function ( $q ) {
-	if ( is_admin() || fz_hiding_paused() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
+	if ( ( is_admin() && ! wp_doing_ajax() ) || fz_hiding_paused() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
 		return;
 	}
 	$types = (array) $q->get( 'post_type' );

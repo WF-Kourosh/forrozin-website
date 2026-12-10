@@ -21,10 +21,18 @@ function fz_has_data() {
 	return function_exists( 'fz_courses_data' );
 }
 
-/** "Alle Neuigkeiten": the posts page set under Settings → Reading, else /neuigkeiten/. */
+/**
+ * "Neuigkeiten": the posts page set under Settings → Reading, else /neuigkeiten/. WordPress keeps
+ * page_for_posts even after switching back to "latest posts", so only use it while a static front
+ * page is set. (The theme's front-page.html replaces "/" either way: set a static front page and a
+ * posts page when switching to this theme, see README.)
+ */
 function fz_news_url() {
 	$page = (int) get_option( 'page_for_posts' );
-	return $page && 'publish' === get_post_status( $page ) ? get_permalink( $page ) : home_url( '/neuigkeiten/' );
+	if ( 'page' === get_option( 'show_on_front' ) && $page && 'publish' === get_post_status( $page ) ) {
+		return get_permalink( $page );
+	}
+	return home_url( '/neuigkeiten/' );
 }
 
 require FZ_DIR . '/inc/demo-mode.php';

@@ -21,7 +21,7 @@ $home = home_url( '/' );
 <!-- wp:navigation-link {"label":"Kurse \u0026 Termine","url":"<?php echo esc_url( home_url( '/kurse/' ) ); ?>","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"Neu hier?","url":"<?php echo esc_url( $home . '#neu' ); ?>","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"Was ist Forró?","url":"<?php echo esc_url( home_url( '/forro/' ) ); ?>","kind":"custom"} /-->
-<!-- wp:navigation-link {"label":"Neuigkeiten","url":"<?php echo esc_url( home_url( '/neuigkeiten/' ) ); ?>","kind":"custom"} /-->
+<!-- wp:navigation-link {"label":"Neuigkeiten","url":"<?php echo esc_url( fz_news_url() ); ?>","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"Über uns","url":"<?php echo esc_url( home_url( '/ueber-uns/' ) ); ?>","kind":"custom"} /-->
 <!-- /wp:navigation -->
 
