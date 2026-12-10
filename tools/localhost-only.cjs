@@ -23,3 +23,23 @@ net.Server.prototype.listen = function (...args) {
   }
   return listen.apply(this, args);
 };
+
+/*
+ * A web page open in this computer's browser could still reach it by pointing its own domain at
+ * 127.0.0.1 (DNS rebinding). Such requests carry that domain as Host: answer only to local names.
+ */
+const http = require('node:http');
+const emit = http.Server.prototype.emit;
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+http.Server.prototype.emit = function (event, req, res) {
+  if (event === 'request' && req && req.headers && res) {
+    const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+    if (!LOCAL_HOSTS.has(host)) {
+      res.writeHead(421, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Only for this computer: open http://127.0.0.1:<port>/ instead.\n');
+      return true;
+    }
+  }
+  return emit.apply(this, arguments);
+};

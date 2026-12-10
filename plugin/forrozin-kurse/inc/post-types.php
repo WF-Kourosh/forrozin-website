@@ -142,19 +142,19 @@ add_action( 'manage_fz_event_posts_custom_column', function ( $col, $post_id ) {
 function fz_unannounced_event_ids() {
 	static $ids = null;
 	if ( null === $ids ) {
-		$ids   = array();
-		$today = fz_today();
+		$ids = array();
 		if ( ! fz_demo_mode() ) {
-			foreach ( fz_specials_data() as $s ) {
-				if ( $s['announce'] > $today ) {
-					$ids[] = (int) $s['pid'];
-				}
-			}
-			/* Password-protected events are left out of fz_specials_data(), so check them here. */
-			$locked = get_posts( array( 'post_type' => 'fz_event', 'post_status' => 'publish', 'has_password' => true, 'posts_per_page' => -1, 'fz_internal' => true ) );
-			foreach ( $locked as $p ) {
-				if ( fz_special_from_post( $p )['announce'] > $today ) {
-					$ids[] = (int) $p->ID;
+			/*
+			 * Only an "Ankündigen ab" in the future hides an event (without one it counts from its publish
+			 * day), so ask for exactly those: one small query, also with years of past events, and without
+			 * building the events (which would ask for their links, and those ask back here).
+			 * Includes password-protected events.
+			 */
+			$today = fz_today();
+			$found = get_posts( array( 'post_type' => 'fz_event', 'post_status' => 'publish', 'fields' => 'ids', 'posts_per_page' => -1, 'no_found_rows' => true, 'fz_internal' => true, 'meta_key' => 'fz_announce', 'meta_value' => $today, 'meta_compare' => '>' ) );
+			foreach ( $found as $id ) {
+				if ( fz_is_date( get_post_meta( $id, 'fz_announce', true ) ) ) {
+					$ids[] = (int) $id;
 				}
 			}
 		}
@@ -292,21 +292,28 @@ add_filter( 'pre_redirect_guess_404_permalink', function ( $pre ) {
 		remove_filter( 'query', $skip );
 		$busy = false;
 	}
-	return $guess ? $guess : false;
+	/* Safety net, should core ever change that query: still never towards a hidden post. */
+	return $guess && ! fz_hidden_from_public( fz_url_to_post_id( $guess ) ) ? $guess : false;
 } );
 
 /*
  * Other redirects towards a hidden event (?p=12 → its address): refused, like for an address that does not
- * exist. Only clean-ups of an address that already names it (/events/geheimparty! → /events/geheimparty/)
- * go through: a missing slug gets the same clean-up, and nothing new is given away.
+ * exist (WordPress never redirects ?p=, ?page_id= or ?attachment_id= of a missing ID). Only clean-ups of an
+ * address whose path already names it (/events/geheimparty! → /events/geheimparty) go through: a missing
+ * slug gets the same clean-up, and nothing new is given away.
  */
 add_filter( 'redirect_canonical', function ( $redirect_url, $requested_url ) {
 	$id = $redirect_url ? fz_url_to_post_id( $redirect_url ) : 0;
 	if ( ! fz_hidden_from_public( $id ) ) {
 		return $redirect_url;
 	}
-	$slug = get_post_field( 'post_name', $id );
-	return $slug && false !== strpos( strtolower( rawurldecode( (string) $requested_url ) ), strtolower( rawurldecode( $slug ) ) ) ? $redirect_url : false;
+	parse_str( (string) wp_parse_url( $requested_url, PHP_URL_QUERY ), $args );
+	if ( array_intersect_key( $args, array_flip( array( 'p', 'page_id', 'attachment_id' ) ) ) ) {
+		return false;
+	}
+	$path = strtolower( rawurldecode( (string) wp_parse_url( $requested_url, PHP_URL_PATH ) ) );
+	$slug = strtolower( rawurldecode( (string) get_post_field( 'post_name', $id ) ) );
+	return '' !== $slug && false !== strpos( $path, $slug ) ? $redirect_url : false;
 }, 10, 2 );
 
 /* A renamed event's old address redirects to the new one; not while the event is hidden. */
@@ -321,12 +328,13 @@ add_filter( 'attachment_link', function ( $link, $attachment_id ) {
 }, 10, 2 );
 
 /*
- * Every other public list: search, feeds, the REST collections (events and media) and REST search
- * (/wp/v2/search). Single pages are left to the check above, so an author can still open their own event.
- * admin-ajax.php counts as "admin" too, but other plugins answer public visitors there: keep hiding.
+ * Every other list: search, feeds, the REST collections (events and media), REST search (/wp/v2/search),
+ * and in the admin area the media library and the event list (an author does not see someone else's
+ * surprise). Single pages are left to the check above. Everyone keeps what they may edit themselves
+ * (an author's own hidden event and its flyers, in the list and in the editor's media picker).
  */
 add_action( 'pre_get_posts', function ( $q ) {
-	if ( ( is_admin() && ! wp_doing_ajax() ) || fz_hiding_paused() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
+	if ( fz_hiding_paused() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
 		return;
 	}
 	$types = (array) $q->get( 'post_type' );
@@ -336,6 +344,9 @@ add_action( 'pre_get_posts', function ( $q ) {
 	}
 	if ( $q->is_search() || array_intersect( $types, array( 'attachment', 'any' ) ) ) {
 		$ids = array_merge( $ids, fz_hidden_attachment_ids() );
+	}
+	if ( $ids && is_user_logged_in() ) {
+		$ids = array_values( array_filter( $ids, 'fz_hidden_from_public' ) ); // keep out only what this person may not edit
 	}
 	if ( ! $ids ) {
 		return;
@@ -368,7 +379,7 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
  */
 function fz_rest_hidden_route( $route ) {
 	if ( preg_match( '#^/wp/v2/(?:fz_event|media)/(\d+)(/[^/]+)?#i', $route, $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
-		return empty( $m[2] ) || '/' === $m[2] ? 'id' : 'parent';
+		return ! empty( $m[2] ) && preg_match( '#^/(?:autosaves|revisions)$#i', $m[2] ) ? 'parent' : 'id'; // core's wording for a missing post
 	}
 	return '';
 }
@@ -422,4 +433,46 @@ foreach ( array( 'get_previous_post_where', 'get_next_post_where' ) as $fz_hook 
 /* oEmbed (/wp-json/oembed/1.0/embed?url=…) looks the post up by URL, outside the checks above. */
 add_filter( 'oembed_request_post_id', function ( $post_id ) {
 	return fz_hidden_from_public( $post_id ) ? -1 : $post_id; // -1, not 0: 0 would fall back to the global post
+} );
+
+/*
+ * Comments: images always take comments in WordPress (events do not), and the site-wide comment feed
+ * shows "Comment on <image title>". A hidden event and its images take no comments or pings, and any
+ * comments they have stay out of every list (feed, REST, widgets) for people who may not edit them.
+ */
+foreach ( array( 'comments_open', 'pings_open' ) as $fz_hook ) {
+	add_filter( $fz_hook, function ( $open, $post_id ) {
+		return $open && fz_hidden_from_public( $post_id ) ? false : $open;
+	}, 10, 2 );
+}
+
+function fz_hidden_ids_for_viewer() {
+	if ( current_user_can( 'edit_others_posts' ) ) {
+		return array();
+	}
+	$ids = array_map( 'intval', array_merge( fz_unannounced_event_ids(), fz_hidden_attachment_ids() ) );
+	return is_user_logged_in() ? array_values( array_filter( $ids, 'fz_hidden_from_public' ) ) : $ids;
+}
+
+add_filter( 'comment_feed_where', function ( $where ) {
+	global $wpdb;
+	$ids = fz_hidden_ids_for_viewer();
+	return $ids ? $where . " AND {$wpdb->comments}.comment_post_ID NOT IN (" . implode( ',', $ids ) . ')' : $where;
+} );
+
+add_action( 'pre_get_comments', function ( $q ) {
+	$ids = fz_hidden_ids_for_viewer();
+	if ( ! $ids ) {
+		return;
+	}
+	$q->query_vars['post__not_in'] = array_merge( (array) $q->query_vars['post__not_in'], $ids );
+	if ( ! empty( $q->query_vars['post_id'] ) && in_array( (int) $q->query_vars['post_id'], $ids, true ) ) {
+		$q->query_vars['post_id']  = 0;
+		$q->query_vars['post__in'] = array( 0 ); // matches nothing
+	}
+	$in = array_map( 'intval', (array) $q->query_vars['post__in'] );
+	if ( $in ) {
+		$left                      = array_values( array_diff( $in, $ids ) );
+		$q->query_vars['post__in'] = $left ? $left : array( 0 );
+	}
 } );

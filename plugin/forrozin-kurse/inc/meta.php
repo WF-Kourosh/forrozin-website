@@ -138,14 +138,16 @@ add_filter( 'is_protected_meta', function ( $protected, $meta_key, $meta_type ) 
 }, 10, 3 );
 
 /*
- * The featured image of an event is shown like a flyer: the same rule, someone who cannot edit a hidden
- * event may not pick its images (WordPress itself accepts any image ID there).
+ * Featured images (of events, and of any post: a blog post can show one too): the same rule as for
+ * flyers. Only an image the person may see, and not one of a hidden event they cannot edit (WordPress
+ * itself accepts any image ID there).
  */
 foreach ( array( 'add_post_metadata', 'update_post_metadata' ) as $fz_hook ) {
 	add_filter( $fz_hook, function ( $check, $object_id, $meta_key, $meta_value ) {
-		if ( '_thumbnail_id' !== $meta_key || 'fz_event' !== get_post_type( $object_id ) || ! get_current_user_id() ) {
+		$id = (int) $meta_value;
+		if ( '_thumbnail_id' !== $meta_key || $id <= 0 || ! get_current_user_id() ) {
 			return $check;
 		}
-		return fz_hidden_from_public( (int) $meta_value ) ? false : $check;
+		return ! current_user_can( 'read_post', $id ) || fz_hidden_from_public( $id ) ? false : $check;
 	}, 10, 4 );
 }
