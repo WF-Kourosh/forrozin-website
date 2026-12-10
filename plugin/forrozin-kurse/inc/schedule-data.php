@@ -405,11 +405,22 @@ function fz_running_series( $today ) {
 		if ( $c['ext'] || in_array( $c['lv'], array( 'all', 'gaf' ), true ) ) {
 			continue;
 		}
+		/* Only courses that still have a date ahead: a finished course left published must not make the next series look "running". */
+		$upcoming = false;
+		foreach ( $c['dates'] as $x ) {
+			if ( empty( $x['cancel'] ) && $x['date'] >= $today ) {
+				$upcoming = true;
+				break;
+			}
+		}
+		if ( ! $upcoming ) {
+			continue;
+		}
 		foreach ( $c['dates'] as $x ) {
 			if ( ! empty( $x['cancel'] ) ) {
 				continue;
 			}
-			$first = ( '' === $first || $x['date'] < $first ) ? $x['date'] : $first;
+			$first =( '' === $first || $x['date'] < $first ) ? $x['date'] : $first;
 			if ( $x['date'] >= $today ) {
 				$days[ $c['day'] ] = true;
 				$last              = max( $last, $x['date'] );

@@ -106,6 +106,26 @@ test('before the series starts, the badge says it is coming, not running', () =>
   assert.match(b.when, / · ab \d\d\.\d\d\.$/);
 });
 
+test('a finished course left published does not make the next series look running', () => {
+  const t = '2027-01-05';
+  const next = { id: 'n1', day: 'tue', start: '20:00', end: '21:00', name: 'Forró Basics 1', who: '', place: 'E-Werk', venue: 'E-Werk', lv: '1', dates: mk(['2027-01-12', '2027-01-19']) };
+  const d = { courses: [data.courses[0], next], specials: [] }; // data.courses[0] ended on 15.12.
+  const b = core.badge(d, t);
+  assert.equal(b.title, 'Neue Kursreihe');
+  assert.equal(b.when, 'Di · ab 12.01.');
+});
+
+test('equal start dates or times keep their order', () => {
+  const a = { ...data.specials[1], id: 'a', countFrom: '2026-12-22' };
+  const z = { ...data.specials[1], id: 'z', countFrom: '2026-12-22' };
+  assert.equal(core.badge({ courses: [], specials: [a, z] }, '2026-12-20').url, a.url);
+  const g = core.ext({ courses: [
+    { ...data.courses[4], id: 'x1', name: 'Unisport Erste', start: '18:00' },
+    { ...data.courses[4], id: 'x2', name: 'Unisport Zweite', start: '18:00' },
+  ] }, '2026-12-01')[0];
+  assert.deepEqual([...g.items].map((i) => i.name), ['Erste', 'Zweite']);
+});
+
 test('first day after last day by mistake: "Vorbei" once the last day is past', () => {
   const s = { ...data.specials[0], countFrom: '2026-11-29', end: '2026-11-27' };
   assert.equal(core.pill(s, '2026-11-28'), 'Vorbei');

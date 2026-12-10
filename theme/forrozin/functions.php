@@ -21,6 +21,12 @@ function fz_has_data() {
 	return function_exists( 'fz_courses_data' );
 }
 
+/** "Alle Neuigkeiten": the posts page set under Settings → Reading, else /neuigkeiten/. */
+function fz_news_url() {
+	$page = (int) get_option( 'page_for_posts' );
+	return $page && 'publish' === get_post_status( $page ) ? get_permalink( $page ) : home_url( '/neuigkeiten/' );
+}
+
 require FZ_DIR . '/inc/demo-mode.php';
 require FZ_DIR . '/inc/blocks.php';
 

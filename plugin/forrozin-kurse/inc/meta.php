@@ -11,8 +11,8 @@ defined( 'ABSPATH' ) || exit;
 
 add_action( 'init', function () {
 	/* Only people who may edit this very post may change its fields. */
-	$auth = function ( $allowed, $meta_key, $object_id ) {
-		return current_user_can( 'edit_post', $object_id );
+	$auth = function ( $allowed, $meta_key, $object_id, $user_id = 0 ) {
+		return $user_id ? user_can( $user_id, 'edit_post', $object_id ) : current_user_can( 'edit_post', $object_id );
 	};
 
 	/*

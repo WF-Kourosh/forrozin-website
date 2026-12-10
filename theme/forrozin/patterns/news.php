@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:group -->
 
 <!-- wp:paragraph -->
-<p><a class="textlink" href="<?php echo esc_url( home_url( '/neuigkeiten/' ) ); ?>">Alle Neuigkeiten</a></p>
+<p><a class="textlink" href="<?php echo esc_url( fz_news_url() ); ?>">Alle Neuigkeiten</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 

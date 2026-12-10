@@ -84,7 +84,7 @@
 		},
 		badge( data, today ) {
 			const live = data.specials.filter( ( s ) => core.visible( s, today ) )
-				.sort( ( a, b ) => ( core.promoted( b, today ) - core.promoted( a, today ) ) || ( a.countFrom < b.countFrom ? -1 : 1 ) );
+				.sort( ( a, b ) => ( core.promoted( b, today ) - core.promoted( a, today ) ) || ( a.countFrom < b.countFrom ? -1 : a.countFrom > b.countFrom ? 1 : 0 ) );
 			const s = live[ 0 ];
 			if ( ! s ) {
 				/* No event right now: show the running course series, or else the wait for the next one. */
@@ -108,7 +108,9 @@
 			const short = { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' };
 			const days = {};
 			let last = '', first = '';
-			data.courses.filter( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' ).forEach( ( c ) => c.dates.forEach( ( x ) => {
+			/* Only courses that still have a date ahead: a finished course left published must not make the next series look "running". */
+			const upcoming = ( c ) => c.dates.some( ( x ) => ! x.cancel && x.date >= today );
+			data.courses.filter( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' && upcoming( c ) ).forEach( ( c ) => c.dates.forEach( ( x ) => {
 				if ( x.cancel ) return;
 				if ( ! first || x.date < first ) first = x.date;
 				if ( x.date >= today ) {
@@ -136,7 +138,7 @@
 					if ( ! g.last || x.date > g.last ) g.last = x.date;
 				} );
 			} );
-			groups.forEach( ( g ) => g.items.sort( ( a, b ) => ( a.time < b.time ? -1 : 1 ) ) );
+			groups.forEach( ( g ) => g.items.sort( ( a, b ) => ( a.time < b.time ? -1 : a.time > b.time ? 1 : 0 ) ) );
 			return groups;
 		},
 		extText( g, today ) {

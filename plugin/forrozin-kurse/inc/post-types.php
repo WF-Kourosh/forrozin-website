@@ -198,12 +198,41 @@ add_action( 'template_redirect', function () {
 		$GLOBALS['post']             = null;
 		status_header( 404 );
 		nocache_headers();
+		/* No "canonical" redirect either (/events/geheimparty → …/geheimparty/ would answer 301 instead of 404). */
+		remove_action( 'template_redirect', 'redirect_canonical' );
 	}
 }, 1 );
 
+/**
+ * Pauses the hiding in pre_get_posts below, for lookups that must see a hidden event to keep it hidden
+ * (otherwise url_to_postid() finds nothing, and the check that guards the redirect never fires).
+ */
+function fz_hiding_paused( $set = null ) {
+	static $paused = false;
+	if ( null !== $set ) {
+		$paused = (bool) $set;
+	}
+	return $paused;
+}
+
+/* Which post a URL points to, hidden events included. */
+function fz_url_to_post_id( $url ) {
+	fz_hiding_paused( true );
+	try {
+		return (int) url_to_postid( $url );
+	} finally {
+		fz_hiding_paused( false );
+	}
+}
+
 /* WordPress "guesses" a near-miss URL (/events/geheim → /events/geheimparty/); never towards a hidden event. */
 add_filter( 'redirect_canonical', function ( $redirect_url ) {
-	return $redirect_url && fz_hidden_from_public( url_to_postid( $redirect_url ) ) ? false : $redirect_url;
+	return $redirect_url && fz_hidden_from_public( fz_url_to_post_id( $redirect_url ) ) ? false : $redirect_url;
+} );
+
+/* A renamed event's old address redirects to the new one; not while the event is hidden. */
+add_filter( 'old_slug_redirect_post_id', function ( $post_id ) {
+	return fz_hidden_from_public( $post_id ) ? 0 : $post_id;
 } );
 
 /*
@@ -211,7 +240,7 @@ add_filter( 'redirect_canonical', function ( $redirect_url ) {
  * Single pages are left to the check above, so an author can still open their own event.
  */
 add_action( 'pre_get_posts', function ( $q ) {
-	if ( is_admin() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
+	if ( is_admin() || fz_hiding_paused() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
 		return;
 	}
 	$types = (array) $q->get( 'post_type' );
