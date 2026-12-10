@@ -90,6 +90,14 @@ test('22.12.: Christmas party on top, series over', () => {
   assert.equal(core.seriesOver(data, t), true);
 });
 
+test('01.12.: between two events, the badge shows the running course series', () => {
+  const t = '2026-12-01';
+  const b = core.badge(data, t);
+  assert.equal(b.title, 'Kursreihe läuft');
+  assert.match(b.when, /^(Mo|Di|Mi|Do|Fr|Sa|So)( & (Mo|Di|Mi|Do|Fr|Sa|So))* · bis \d\d\.\d\d\.$/);
+  assert.equal(b.href, '#kurse');
+});
+
 test('07.01.: nothing left, clean empty state', () => {
   const t = '2027-01-07';
   assert.deepEqual({ ...core.placement(data, t) }, { festival: null, xmas: null });

@@ -68,7 +68,7 @@
 			} ) ) );
 			/* An event's dates count only from its announcement date ("Ankündigen ab"). */
 			data.specials.filter( ( s ) => ! today || s.announce <= today ).forEach( ( s ) => s.entries.forEach( ( e ) => out.push( Object.assign( {
-				lv: 'special', sort: String( e.time ).replace( 'ab ', '' ), href: '#' + s.id, url: s.url, kind: s.style, cancel: '', swap: '', theme: '',
+				lv: 'special', sort: String( e.time ).replace( 'ab ', '' ), href: '#event-' + s.id, url: s.url, kind: s.style, cancel: '', swap: '', theme: '',
 			}, e ) ) ) );
 			return out.sort( ( a, b ) => ( a.date + a.sort < b.date + b.sort ? -1 : a.date + a.sort > b.date + b.sort ? 1 : 0 ) );
 		},
@@ -85,14 +85,34 @@
 			const live = data.specials.filter( ( s ) => core.visible( s, today ) )
 				.sort( ( a, b ) => ( core.promoted( b, today ) - core.promoted( a, today ) ) || ( a.countFrom < b.countFrom ? -1 : 1 ) );
 			const s = live[ 0 ];
-			if ( ! s ) return { href: 'https://t.me/Forrozin', title: 'Neue Kursreihe', when: 'Termine werden bald angekündigt', pill: 'Auf Telegram folgen' };
-			return { href: '#' + s.id, url: s.url, title: s.title, when: s.when, pill: core.status( s, today, 'badge' ) };
+			if ( ! s ) {
+				/* No event right now: show the running course series, or else the wait for the next one. */
+				const run = core.series( data, today );
+				return run
+					? { href: '#kurse', url: '#kurse', title: 'Kursreihe läuft', when: run.days.join( ' & ' ) + ' · bis ' + dm( run.last ), pill: 'Termine ansehen' }
+					: { href: 'https://t.me/Forrozin', title: 'Neue Kursreihe', when: 'Termine werden bald angekündigt', pill: 'Auf Telegram folgen' };
+			}
+			return { href: '#event-' + s.id, url: s.url, title: s.title, when: s.when, pill: core.status( s, today, 'badge' ) };
 		},
 		/* Where each special event goes: 'top', 'below' or null (hidden). */
 		placement( data, today ) {
 			const out = {};
 			data.specials.forEach( ( s ) => { out[ s.id ] = core.promoted( s, today ) ? 'top' : core.visible( s, today ) ? 'below' : null; } );
 			return out;
+		},
+		/* The running course series: its weekdays ("Di", "Do") and its last date. null if it is over. */
+		series( data, today ) {
+			const order = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ];
+			const short = { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' };
+			const days = {};
+			let last = '';
+			data.courses.filter( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' ).forEach( ( c ) => c.dates.forEach( ( x ) => {
+				if ( x.date >= today && ! x.cancel ) {
+					days[ c.day ] = true;
+					if ( x.date > last ) last = x.date;
+				}
+			} ) );
+			return last ? { days: order.filter( ( d ) => days[ d ] ).map( ( d ) => short[ d ] ), last } : null;
 		},
 		seriesOver( data, today ) {
 			return ! data.courses.some( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
@@ -260,11 +280,14 @@
 	function renderEvents() {
 		const top = $( '[data-fz-slot="top"]' ), below = $( '[data-fz-slot="below"]' );
 		const place = core.placement( data, state.today );
-		$$( '[data-fz-event]' ).forEach( ( sec ) => {
+		/* In date order within each slot, also after a section moved between them. */
+		const order = data.specials.slice().sort( ( a, b ) => ( a.countFrom < b.countFrom ? -1 : a.countFrom > b.countFrom ? 1 : 0 ) ).map( ( s ) => s.id );
+		const rank = ( sec ) => order.indexOf( sec.getAttribute( 'data-fz-event' ) );
+		Array.from( $$( '[data-fz-event]' ) ).sort( ( a, b ) => rank( a ) - rank( b ) ).forEach( ( sec ) => {
 			const where = place[ sec.getAttribute( 'data-fz-event' ) ];
 			sec.hidden = ! where;
 			const target = where === 'top' ? top : below;
-			if ( target && sec.parentNode !== target ) target.appendChild( sec );
+			if ( target && ( sec.parentNode !== target || sec !== target.lastElementChild ) ) target.appendChild( sec );
 		} );
 		data.specials.forEach( ( s ) => {
 			$$( '[data-fz-pill="' + s.id + '"]' ).forEach( ( pill ) => { pill.textContent = core.status( s, state.today, 'section' ); } );
@@ -319,7 +342,11 @@
 
 	/* demo mode: date simulator and design notes */
 	const sim = $( '[data-fz="sim"]' );
-	if ( sim ) sim.addEventListener( 'change', () => { state.today = sim.value || realToday; state.showAll = false; renderAll(); } );
+	if ( sim ) {
+		sim.addEventListener( 'change', () => { state.today = sim.value || realToday; state.showAll = false; renderAll(); } );
+		/* Firefox keeps the chosen date on reload: show that date, not today. */
+		if ( sim.value ) state.today = sim.value; // the first renderAll() below uses it
+	}
 	const notes = $( '[data-fz="notes-toggle"]' );
 	if ( notes ) notes.addEventListener( 'click', () => {
 		const on = document.body.classList.toggle( 'show-notes' );

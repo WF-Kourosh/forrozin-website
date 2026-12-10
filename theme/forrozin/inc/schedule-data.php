@@ -37,7 +37,7 @@ function fz_level_label( $lv ) {
 
 /** "Di 24.11." style date. */
 function fz_short_date( $ymd, $with_weekday = true ) {
-	$ts = strtotime( $ymd . ' 12:00:00' );
+	$ts = fz_is_date( $ymd ) ? strtotime( $ymd . ' 12:00:00' ) : false; // '' would otherwise give today
 	if ( ! $ts ) {
 		return '';
 	}
@@ -166,7 +166,7 @@ function fz_special_from_post( $post ) {
 	$last     = $entries ? $entries[ count( $entries ) - 1 ]['date'] : '';
 	/* Missing days fall back to each other and to the calendar entries, never to "" (which would sort before every date). */
 	$count    = $count ? $count : ( $first ? $first : $end );
-	$end      = $end ? $end : ( $last ? $last : $count );
+	$end      = $end ? $end : max( $last, $count ); // never before the first day (e.g. only a pre-party entered)
 	/* No "Ankündigen ab": announce from the day it was published. */
 	$announce = $announce ? $announce : get_post_time( 'Y-m-d', false, $post );
 
@@ -211,21 +211,22 @@ function fz_courses_data() {
 	$posts = get_posts( array(
 		'post_type'      => 'fz_course',
 		'post_status'    => 'publish',
+		'fz_internal'    => true, // the theme picks what is public itself (see post-types.php)
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
 		'orderby'        => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
 	) );
 	$cache = array_map( 'fz_course_from_post', $posts );
+	/* By start time, so each day reads top to bottom (the sort is stable: equal times keep the order above). */
+	usort( $cache, function ( $a, $b ) {
+		return strcmp( $a['start'], $b['start'] );
+	} );
 	return $cache;
 }
 
 /** Flyers of one event as image data, for where they are shown (homepage section, event page). */
 function fz_special_flyers( $s ) {
-	if ( ! $s['flyerIds'] ) {
-		return fz_flyers_data( array(), get_post( $s['pid'] ) ); // falls back to the featured image
-	}
-	_prime_post_caches( $s['flyerIds'], false, true );
-	return fz_flyers_data( $s['flyerIds'], get_post( $s['pid'] ) );
+	return fz_flyers_data( $s['flyerIds'], get_post( $s['pid'] ) ); // no flyers: the featured image
 }
 
 function fz_specials_data() {
@@ -237,6 +238,7 @@ function fz_specials_data() {
 	$posts = get_posts( array(
 		'post_type'      => 'fz_event',
 		'post_status'    => 'publish',
+		'fz_internal'    => true, // the theme picks what is public itself (see post-types.php)
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
 	) );
@@ -284,6 +286,9 @@ function fz_flyers_data( $ids, $post = null ) {
 	$ids = array_filter( array_map( 'intval', (array) $ids ) );
 	if ( ! $ids && $post && has_post_thumbnail( $post ) ) {
 		$ids = array( (int) get_post_thumbnail_id( $post ) );
+	}
+	if ( count( $ids ) > 1 ) {
+		_prime_post_caches( $ids, false, true ); // all attachments and their meta in two queries
 	}
 	$out = array();
 	foreach ( $ids as $id ) {
@@ -340,7 +345,7 @@ function fz_all_entries( $today = null ) {
 				'cancel' => '',
 				'swap'   => '',
 				'theme'  => '',
-				'href'   => '#' . $s['id'],
+				'href'   => '#' . fz_event_anchor( $s ),
 			) );
 		}
 	}
@@ -358,6 +363,39 @@ function fz_next_entry( $today ) {
 		}
 	}
 	return null;
+}
+
+/** Anchor of an event's section, e.g. "event-festival-2026". Prefixed so a slug like "kurse" cannot clash with the page's own sections. */
+function fz_event_anchor( $s ) {
+	return 'event-' . $s['id'];
+}
+
+/** The running course series: weekdays ("Di", "Do") and last date. null if it is over. Same as core.series in schedule.js. */
+function fz_running_series( $today ) {
+	$days = array();
+	$last = '';
+	foreach ( fz_courses_data() as $c ) {
+		if ( $c['ext'] || in_array( $c['lv'], array( 'all', 'gaf' ), true ) ) {
+			continue;
+		}
+		foreach ( $c['dates'] as $x ) {
+			if ( $x['date'] >= $today && empty( $x['cancel'] ) ) {
+				$days[ $c['day'] ] = true;
+				$last              = max( $last, $x['date'] );
+			}
+		}
+	}
+	if ( '' === $last ) {
+		return null;
+	}
+	$order = array( 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' );
+	$names = array();
+	foreach ( $order as $d ) {
+		if ( isset( $days[ $d ] ) ) {
+			$names[] = fz_weekday_label( $d, false );
+		}
+	}
+	return array( 'days' => $names, 'last' => $last );
 }
 
 /**

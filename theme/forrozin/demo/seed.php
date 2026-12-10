@@ -10,6 +10,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
+/*
+ * Problems are collected and reported together at the end by failing this step, which stops
+ * Playground and so the export. (Playground only shows a step's output when the step fails.)
+ */
+$GLOBALS['fz_seed_errors'] = array();
+if ( ! function_exists( 'fz_seed_error' ) ) {
+	function fz_seed_error( $message ) {
+		$GLOBALS['fz_seed_errors'][] = $message;
+	}
+}
+
 /* ---------------- settings ---------------- */
 update_option( 'blogname', 'Forrózin Freiburg' );
 update_option( 'blogdescription', 'Forró tanzen in Freiburg' );
@@ -49,7 +60,7 @@ function fz_seed_upsert( $type, $slug, $args, $meta = array() ) {
 		$id = wp_insert_post( wp_slash( $args ), true );
 	}
 	if ( is_wp_error( $id ) ) {
-		echo 'Fehler bei ' . esc_html( $slug ) . ': ' . esc_html( $id->get_error_message() ) . "\n";
+		fz_seed_error( 'Fehler bei ' . $slug . ': ' . $id->get_error_message() );
 		return 0;
 	}
 	foreach ( $meta as $key => $value ) {
@@ -157,11 +168,12 @@ function fz_seed_flyer( $file, $title ) {
 	}
 	$path = __DIR__ . '/flyers/' . $file;
 	if ( ! file_exists( $path ) ) {
+		fz_seed_error( 'Flyer ' . $file . ': Datei fehlt in demo/flyers/' );
 		return 0;
 	}
 	$up = wp_upload_bits( $file, null, file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 	if ( ! empty( $up['error'] ) ) {
-		echo 'Flyer ' . esc_html( $file ) . ': ' . esc_html( $up['error'] ) . "\n";
+		fz_seed_error( 'Flyer ' . $file . ': ' . $up['error'] );
 		return 0;
 	}
 	$id = wp_insert_attachment( array( 'post_title' => $title, 'post_mime_type' => 'image/jpeg', 'post_status' => 'inherit' ), $up['file'] );
@@ -370,4 +382,9 @@ global $wp_rewrite;
 $wp_rewrite->set_permalink_structure( '/%postname%/' );
 flush_rewrite_rules( true );
 
+if ( $GLOBALS['fz_seed_errors'] ) {
+	/* Printed and then exit 1 (an exception would be replaced by WordPress's generic error page). */
+	echo "Forrózin demo content has problems:\n" . implode( "\n", $GLOBALS['fz_seed_errors'] ) . "\n";
+	exit( 1 );
+}
 echo "Forrózin demo content ready.\n";

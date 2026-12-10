@@ -22,10 +22,16 @@ usort( $live, function ( $a, $b ) use ( $today ) {
 
 if ( $live ) {
 	$s     = $live[0];
-	$href  = '#' . $s['id'];
+	$href  = '#' . fz_event_anchor( $s );
 	$title = $s['title'];
 	$when  = $s['when'];
 	$pill  = fz_status_text( $s, $today, 'badge' );
+} elseif ( $run = fz_running_series( $today ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition
+	/* No event right now, but courses are running. */
+	$href  = '#kurse';
+	$title = 'Kursreihe läuft';
+	$when  = implode( ' & ', $run['days'] ) . ' · bis ' . fz_short_date( $run['last'], false );
+	$pill  = 'Termine ansehen';
 } else {
 	$href  = 'https://t.me/Forrozin';
 	$title = 'Neue Kursreihe';

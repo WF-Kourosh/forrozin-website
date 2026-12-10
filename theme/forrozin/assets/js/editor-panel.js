@@ -149,9 +149,10 @@
 		/* Same fallbacks as the website (fz_special_from_post in schedule-data.php). */
 		const dates = parseList( meta.fz_entries ).map( ( r ) => r.date ).filter( ok ).sort();
 		const count = ok( meta.fz_count_from ) ? meta.fz_count_from : ( dates[ 0 ] || ( ok( meta.fz_end ) ? meta.fz_end : '' ) );
-		const end = ok( meta.fz_end ) ? meta.fz_end : ( dates[ dates.length - 1 ] || count );
+		const last = dates[ dates.length - 1 ] || '';
+		const end = ok( meta.fz_end ) ? meta.fz_end : ( last > count ? last : count );
 		/* A new, unsaved event has no date yet: it would be published today. */
-		const published = ok( String( postDate || '' ).slice( 0, 10 ) ) ? String( postDate ).slice( 0, 10 ) : addDays( new Date().toISOString().slice( 0, 10 ), 0 );
+		const published = ok( String( postDate || '' ).slice( 0, 10 ) ) ? String( postDate ).slice( 0, 10 ) : new Intl.DateTimeFormat( 'en-CA', { timeZone: 'Europe/Berlin' } ).format( new Date() ); // today in Freiburg, as Y-m-d
 		const announce = ok( meta.fz_announce ) ? meta.fz_announce : published;
 		const muted = ( text ) => el( 'p', { style: { margin: 0, color: '#757575' } }, text );
 		if ( ! ok( end ) ) {
@@ -167,7 +168,9 @@
 		const rows = [];
 		for ( let d = announce, guard = 0; d <= end && guard < 400; d = addDays( d, 1 ), guard++ ) {
 			const r = ranges.find( ( x ) => x.from <= d && d <= x.to );
-			const state = r ? 'top' + ( r.label ? ' (' + r.label + ')' : '' ) : 'below';
+			/* Like the website: before the first day, "sold out" replaces the period's label. */
+			const label = meta.fz_sold_out && d < count ? 'Pässe ausverkauft' : r && r.label;
+			const state = r ? 'top' + ( label ? ' (' + label + ')' : '' ) : 'below';
 			const last = rows[ rows.length - 1 ];
 			if ( last && last.state === state ) last.to = d;
 			else rows.push( { from: d, to: d, state } );

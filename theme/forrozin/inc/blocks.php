@@ -130,7 +130,7 @@ function fz_render_event_section( $s, $hidden, $today ) {
 
 	ob_start();
 	?>
-	<section class="fz-event fz-event--<?php echo esc_attr( $style ); ?>" id="<?php echo esc_attr( $s['id'] ); ?>" data-fz-event="<?php echo esc_attr( $s['id'] ); ?>"<?php echo $hidden ? ' hidden' : ''; ?>>
+	<section class="fz-event fz-event--<?php echo esc_attr( $style ); ?>" id="<?php echo esc_attr( fz_event_anchor( $s ) ); ?>" data-fz-event="<?php echo esc_attr( $s['id'] ); ?>"<?php echo $hidden ? ' hidden' : ''; ?>>
 		<div class="wrap">
 			<div class="sec-head">
 				<div>
@@ -181,3 +181,15 @@ function fz_render_agenda_fallback( $today, $max_days = 5 ) {
 	}
 	return $html;
 }
+
+/*
+ * The event page shows the excerpt as its intro. Without a written excerpt WordPress would cut the
+ * first 55 words out of the programme, so show nothing then (like the homepage section).
+ */
+add_filter( 'render_block_core/post-excerpt', function ( $html, $block, $instance ) {
+	$post_id = isset( $instance->context['postId'] ) ? (int) $instance->context['postId'] : get_the_ID();
+	if ( $post_id && 'fz_event' === get_post_type( $post_id ) && ! has_excerpt( $post_id ) ) {
+		return '';
+	}
+	return $html;
+}, 10, 3 );

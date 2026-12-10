@@ -154,21 +154,42 @@ function fz_unannounced_event_ids() {
 }
 
 function fz_hidden_from_public( $post_id ) {
-	return in_array( (int) $post_id, fz_unannounced_event_ids(), true ) && ! current_user_can( 'edit_post', $post_id );
+	$post_id = (int) $post_id;
+	if ( ! $post_id || 'fz_event' !== get_post_type( $post_id ) || current_user_can( 'edit_post', $post_id ) ) {
+		return false;
+	}
+	return in_array( $post_id, fz_unannounced_event_ids(), true );
 }
 
+/* The event's own page, including its feed: "not found", with nothing of the event left in the query. */
 add_action( 'template_redirect', function () {
 	if ( is_singular( 'fz_event' ) && fz_hidden_from_public( get_queried_object_id() ) ) {
 		global $wp_query;
 		$wp_query->set_404();
+		$wp_query->is_feed    = false;
+		$wp_query->posts      = array();
+		$wp_query->post_count = 0;
+		$wp_query->post       = null;
 		status_header( 404 );
 		nocache_headers();
 	}
-} );
+}, 1 );
 
+/*
+ * Every other public list: search, feeds, the REST collection and REST search (/wp/v2/search).
+ * Single pages are left to the check above, so an author can still open their own event.
+ */
 add_action( 'pre_get_posts', function ( $q ) {
-	if ( ! is_admin() && $q->is_main_query() && $q->is_search() && ! current_user_can( 'edit_others_posts' ) && fz_unannounced_event_ids() ) {
-		$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), fz_unannounced_event_ids() ) );
+	if ( is_admin() || $q->get( 'fz_internal' ) || ( $q->is_main_query() && $q->is_singular() ) || current_user_can( 'edit_others_posts' ) ) {
+		return;
+	}
+	$types = (array) $q->get( 'post_type' );
+	if ( ! $q->is_search() && ! array_intersect( $types, array( 'fz_event', 'any' ) ) ) {
+		return;
+	}
+	$ids = fz_unannounced_event_ids();
+	if ( $ids ) {
+		$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $ids ) );
 	}
 } );
 
@@ -179,17 +200,15 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
 	return $args;
 }, 10, 2 );
 
-add_filter( 'rest_fz_event_query', function ( $args ) {
-	if ( ! current_user_can( 'edit_others_posts' ) && fz_unannounced_event_ids() ) {
-		$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), fz_unannounced_event_ids() );
-	}
-	return $args;
-} );
-
-/* A single unannounced event over REST: answer "not found" before WordPress loads it. */
+/* Any REST route that names one post by ID (/wp/v2/fz_event/12, in any letter case): "not found". */
 add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $request ) {
-	if ( ! is_wp_error( $response ) && preg_match( '#^/wp/v2/fz_event/(\d+)$#', $request->get_route(), $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
+	if ( ! is_wp_error( $response ) && isset( $request['id'] ) && fz_hidden_from_public( (int) $request['id'] ) ) {
 		return new WP_Error( 'rest_post_invalid_id', 'Ungültige Beitrags-ID.', array( 'status' => 404 ) );
 	}
 	return $response;
 }, 10, 3 );
+
+/* oEmbed (/wp-json/oembed/1.0/embed?url=…) looks the post up by URL, outside the checks above. */
+add_filter( 'oembed_request_post_id', function ( $post_id ) {
+	return fz_hidden_from_public( $post_id ) ? -1 : $post_id; // -1, not 0: 0 would fall back to the global post
+} );

@@ -16,7 +16,7 @@ const ORIGIN = (process.env.FZ_ORIGIN || `http://127.0.0.1:${PORT}`).replace(/\/
 const BASE = ('/' + (process.env.FZ_BASE || '/forrozin-website/') + '/').replace(/\/{2,}/g, '/'); // always "/…/"
 const START_PAGES = ['/', '/neuigkeiten/', '/ueber-uns/'];
 const SKIP = [/^\/wp-admin/, /^\/wp-login\.php/, /^\/wp-json/, /^\/xmlrpc\.php/, /\/feed\/?$/, /^\/wp-sitemap/, /^\/author\//, /^\/comments\//, /^\/\?/];
-const ASSET = /\.(css|js|mjs|woff2?|ttf|otf|png|jpe?g|gif|webp|avif|svg|ico|json|txt)$/i;
+const ASSET = /\.(css|js|mjs|woff2?|ttf|otf|png|jpe?g|gif|webp|avif|svg|ico|json|txt|pdf|mp3|mp4|webm|zip)$/i;
 
 const log = (...a) => console.log('[export]', ...a);
 
@@ -49,10 +49,11 @@ async function startWordPress() {
   const ok = out.includes('Ready!') && await waitFor(ORIGIN + '/', 30000);
   if (!ok) {
     child.kill();
-    throw new Error('WordPress did not start within 4 minutes.\n' + out.slice(-3000));
+    throw new Error('WordPress did not start, or its setup (blueprint, seed) failed:\n' + out.slice(-3000));
   }
   // A seed that failed must stop the build, not ship a half-empty showcase.
-  if (/Fehler bei|Fatal error|Parse error|Uncaught |Flyer [^\n]*: /.test(out)) {
+  // (The seed itself fails its step on any problem, which stops Playground before "Ready!"; this is a second net.)
+  if (/Fehler bei|Fatal error|Parse error|Uncaught |demo content has problems/.test(out)) {
     child.kill();
     throw new Error('the demo content (seed) reported an error:\n' + out.slice(-3000));
   }
