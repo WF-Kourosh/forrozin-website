@@ -45,7 +45,7 @@ defined( 'ABSPATH' ) || exit;
 <!-- /wp:list -->
 
 <!-- wp:paragraph {"className":"minor"} -->
-<p class="minor"><a href="<?php echo esc_url( home_url( '/forro-playlists/' ) ); ?>">Playlists</a> <a href="https://forrozinfreiburg.de/category/radio/">Podcast</a> <a href="https://forrozinfreiburg.de/category/foto/">Fotos</a> <a href="<?php echo esc_url( home_url( '/band/' ) ); ?>">Band</a> <a href="<?php echo esc_url( home_url( '/festivals/' ) ); ?>">Festivals</a> <a href="<?php echo esc_url( home_url( '/kontakt/' ) ); ?>">Kontakt</a></p>
+<p class="minor"><a href="<?php echo esc_url( home_url( '/forro-playlists/' ) ); ?>">Playlists</a> <a href="<?php echo esc_url( fz_live_url( '/category/radio/' ) ); ?>">Podcast</a> <a href="<?php echo esc_url( fz_live_url( '/category/foto/' ) ); ?>">Fotos</a> <a href="<?php echo esc_url( home_url( '/band/' ) ); ?>">Band</a> <a href="<?php echo esc_url( home_url( '/festivals/' ) ); ?>">Festivals</a> <a href="<?php echo esc_url( home_url( '/kontakt/' ) ); ?>">Kontakt</a></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns --></div>

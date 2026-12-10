@@ -35,6 +35,14 @@ function fz_news_url() {
 	return home_url( '/neuigkeiten/' );
 }
 
+/**
+ * A page of this site that the showcase does not have (Impressum, podcast and photo categories):
+ * the showcase links to the current live site, the real site to its own page.
+ */
+function fz_live_url( $path ) {
+	return fz_demo_mode() ? 'https://forrozinfreiburg.de' . $path : home_url( $path );
+}
+
 require FZ_DIR . '/inc/demo-mode.php';
 require FZ_DIR . '/inc/blocks.php';
 

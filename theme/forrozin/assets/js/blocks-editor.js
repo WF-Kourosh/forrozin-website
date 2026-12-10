@@ -10,8 +10,25 @@
 		return el( 'div', blockProps, el( SSR, { block: name, attributes: props.attributes } ) );
 	};
 
-	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive', 'fz/series-head', 'fz/event-meta' ].forEach( ( name ) => {
+	[ 'fz/schedule', 'fz/next-up', 'fz/event-badge', 'fz/festival-archive', 'fz/series-head' ].forEach( ( name ) => {
 		wp.blocks.registerBlockType( name, { edit: preview( name ), save: () => null } );
+	} );
+
+	/* Event status, date and tickets: a preview only where there is an event (not in the template editor). */
+	wp.blocks.registerBlockType( 'fz/event-meta', {
+		edit( props ) {
+			const blockProps = useBlockProps();
+			const ctx = props.context || {};
+			if ( ctx.postId && 'fz_event' === ctx.postType ) {
+				return el( 'div', blockProps, el( SSR, { block: 'fz/event-meta', attributes: props.attributes, urlQueryArgs: { post_id: ctx.postId } } ) );
+			}
+			return el( 'div', blockProps, el( Placeholder, {
+				icon: 'tickets-alt',
+				label: 'Event: Status, Datum und Tickets',
+				instructions: 'Auf der Seite eines Events erscheinen hier der Status (z. B. "In 5 Tagen"), wann und wo, und der Ticket-Button, aus den Angaben in der Seitenleiste des Events.',
+			} ) );
+		},
+		save: () => null,
 	} );
 
 	wp.blocks.registerBlockType( 'fz/events-slot', {

@@ -44,7 +44,7 @@ npm run export    # statische Kopie nach dist/
 npm run preview   # dist/ unter http://localhost:4173/forrozin-website/
 ```
 
-Theme und Plugin können später direkt auf das echte WordPress (immerda) installiert werden; der Demo-Modus (Banner, noindex) ist dort aus. `npm run export` legt beide als Zip nach `dist/` (`forrozin-theme.zip`, `forrozin-kurse.zip`), zum Hochladen unter Design → Themes bzw. Plugins. Reihenfolge: zuerst das Plugin (Kurse und Events eintragen, Events bis zum Wechsel als Entwurf), dann das Theme.
+Theme und Plugin können später direkt auf das echte WordPress (immerda) installiert werden; der Demo-Modus (Banner, noindex) ist dort aus. `npm run export` legt beide als Zip nach `dist/` (`forrozin-theme.zip`, `forrozin-kurse.zip`), zum Hochladen unter Design → Themes bzw. Plugins. Reihenfolge: zuerst das Plugin (Kurse und Events eintragen, Events bis zum Wechsel als Entwurf), dann das Theme. Beim Wechsel unter Einstellungen → Lesen eine statische Startseite und eine Beitragsseite "Neuigkeiten" einstellen: Das Theme ersetzt "/" durch seine eigene Startseite, die Beiträge brauchen dann eine eigene Seite (die Links "Neuigkeiten" folgen ihr).
 
 ## Notizen zur jetzigen Seite
 

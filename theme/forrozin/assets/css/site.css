@@ -101,8 +101,11 @@ header.wp-block-template-part { position: sticky; top: var(--wp-admin--admin-bar
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'%3E%3Cg fill='rgba(0,0,0,.35)'%3E%3Ccircle cx='170' cy='190' r='26'/%3E%3Ccircle cx='232' cy='178' r='24'/%3E%3Cpath d='M140 230q30-14 60 0l18 120-20 110h-18l-10-100-14 100h-18l6-120z'/%3E%3Cpath d='M210 218q30-10 52 6l-4 96 30 140h-20l-28-110-10 110h-18l4-130z'/%3E%3C/g%3E%3C/svg%3E") center bottom / cover no-repeat,
     radial-gradient(circle at 30% 25%, rgba(255,255,255,.18) 0 12%, transparent 13%),
     linear-gradient(160deg, #7B2418 0%, #B23A26 45%, #3A120C 100%); }
-.photo .cap { position: absolute; left: 14px; right: 14px; bottom: 14px; color: #fff; font-size: 13px; font-weight: 600; background: rgba(0,0,0,.45); border-radius: 10px; padding: 8px 12px; margin: 0; }
-.badge { position: absolute; top: 16px; right: 16px; background: var(--fz-surface); color: var(--fz-ink); border: 2px solid var(--fz-ink-fixed); border-radius: 14px; padding: 12px 14px; max-width: min(240px, calc(100% - 32px)); box-shadow: 4px 4px 0 var(--fz-ink-fixed); text-decoration: none; display: block; margin: 0; }
+/* A real photo (Image or Cover block put into the box) fills it; badge and caption stay on top. */
+.photo > :is(.wp-block-image, .wp-block-cover) { position: absolute; inset: 0; margin: 0; min-height: 0; padding: 0; border-radius: 0; }
+.photo > .wp-block-image img { width: 100%; height: 100%; object-fit: cover; }
+.photo .cap { z-index: 1; position: absolute; left: 14px; right: 14px; bottom: 14px; color: #fff; font-size: 13px; font-weight: 600; background: rgba(0,0,0,.45); border-radius: 10px; padding: 8px 12px; margin: 0; }
+.badge { z-index: 1; position: absolute; top: 16px; right: 16px; background: var(--fz-surface); color: var(--fz-ink); border: 2px solid var(--fz-ink-fixed); border-radius: 14px; padding: 12px 14px; max-width: min(240px, calc(100% - 32px)); box-shadow: 4px 4px 0 var(--fz-ink-fixed); text-decoration: none; display: block; margin: 0; }
 .badge b { display: block; font-family: var(--fz-display); font-size: 18px; line-height: 1.1; }
 .badge .when { display: block; font-size: 13px; color: var(--fz-muted); margin-top: 4px; }
 .badge .count { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; background: var(--fz-urucum); color: var(--fz-on-accent); border-radius: 999px; padding: 2px 10px; }
@@ -113,7 +116,7 @@ header.wp-block-template-part { position: sticky; top: var(--wp-admin--admin-bar
 .sec-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
 .sec-head h2, .block-sec h2 { font-size: clamp(32px, 4.4vw, 52px); font-weight: 800; }
 .sec-head p:not(.eyebrow) { color: var(--fz-muted); max-width: 52ch; margin-top: 8px; }
-.block-sec > .wrap > .sec-intro { color: var(--fz-muted); max-width: 52ch; margin-top: 8px; margin-bottom: 28px; }
+.block-sec .sec-intro { color: var(--fz-muted); max-width: 52ch; margin-top: 8px; margin-bottom: 28px; }
 .status-pill { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 12px; background: var(--fz-urucum); color: var(--fz-on-accent); }
 
 /* ---------- special events ---------- */
@@ -289,7 +292,8 @@ body.show-notes .dates li.flag { outline: 2px dashed var(--fz-urucum); outline-o
 
 /* ---------- inner pages ---------- */
 .page-wrap { padding-block: 56px 72px; }
-.page-wrap .wp-block-post-title { font-size: clamp(36px, 5vw, 60px); margin-bottom: 24px; }
+/* The page heading only (direct child), not the post titles in news cards on /neuigkeiten/, archives and search. */
+.page-wrap > .wp-block-post-title { font-size: clamp(36px, 5vw, 60px); margin-bottom: 24px; }
 .page-wrap .meta { color: var(--fz-muted); font-size: 15px; margin-bottom: 16px; }
 .page-wrap .wp-block-post-content > * { max-width: 760px; }
 .page-wrap .wp-block-post-content > .alignwide, .page-wrap .wp-block-post-content > .fz-schedule, .page-wrap .wp-block-post-content > .wp-block-columns { max-width: none; }
@@ -306,7 +310,7 @@ body.show-notes .note, .note.is-editor { display: block; }
 .feier-steps { margin: 0; }
 .fz-event--feier .feier-steps li { color: var(--fz-feier-ink); }
 .fz-event--feier .note { color: var(--fz-note-ink); }
-.page-wrap .lede, .page-wrap .wp-block-post-excerpt { font-size: 20px; color: var(--fz-muted); }
+.page-wrap .lede, .page-wrap > .wp-block-post-excerpt { font-size: 20px; color: var(--fz-muted); }
 .page-wrap .back { margin-top: 32px; }
 .page-wrap .fz-event-body, .page-wrap .wp-block-post-content .fz-programme { max-width: none; }
 .sec-title { margin-bottom: 28px; }
@@ -349,9 +353,10 @@ body.show-notes .note, .note.is-editor { display: block; }
 .flyer-dialog-bar .btn:not(.btn-ink) { background: var(--fz-bg); color: var(--fz-ink); border-color: var(--fz-bg); }
 
 /* ---------- content pages ---------- */
-.page-wrap .wp-block-post-content h2 { font-size: clamp(26px, 3.2vw, 36px); margin-top: 40px; }
-.page-wrap .wp-block-post-content h3 { font-size: 22px; margin-top: 28px; }
-.page-wrap .wp-block-post-content a:not(.wp-element-button):not(.btn) { color: var(--fz-mata); text-underline-offset: 3px; } /* buttons keep their own colours */
+/* Headings and links of the text itself: direct children / low specificity, so components inside the content (schedule, flyers, programme, directions) keep their own styles. */
+.page-wrap .wp-block-post-content > h2 { font-size: clamp(26px, 3.2vw, 36px); margin-top: 40px; }
+.page-wrap .wp-block-post-content > h3 { font-size: 22px; margin-top: 28px; }
+:where(.page-wrap .wp-block-post-content) a:not(.wp-element-button, .btn) { color: var(--fz-mata); text-underline-offset: 3px; } /* buttons keep their own colours */
 .page-wrap .wp-block-post-content p, .page-wrap .wp-block-post-content li { line-height: 1.6; }
 .info-cards { gap: 16px !important; }
 .info-cards > .wp-block-column { background: var(--fz-surface); border: 1px solid var(--fz-line); border-radius: 16px; padding: 18px 20px; }

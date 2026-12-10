@@ -290,11 +290,17 @@
 		/* In date order within each slot, also after a section moved between them. */
 		const order = data.specials.slice().sort( ( a, b ) => ( a.countFrom < b.countFrom ? -1 : a.countFrom > b.countFrom ? 1 : 0 ) ).map( ( s ) => s.id );
 		const rank = ( sec ) => order.indexOf( sec.getAttribute( 'data-fz-event' ) );
+		/* Only move a section that is not already in place (moving one reloads e.g. a video embedded in it). */
+		const placed = new Map();
 		Array.from( $$( '[data-fz-event]' ) ).sort( ( a, b ) => rank( a ) - rank( b ) ).forEach( ( sec ) => {
 			const where = place[ sec.getAttribute( 'data-fz-event' ) ];
 			sec.hidden = ! where;
 			const target = where === 'top' ? top : below;
-			if ( target && ( sec.parentNode !== target || sec !== target.lastElementChild ) ) target.appendChild( sec );
+			if ( ! target ) return;
+			const prev = placed.get( target );
+			const want = prev ? prev.nextElementSibling : target.firstElementChild;
+			if ( sec !== want ) target.insertBefore( sec, want );
+			placed.set( target, sec );
 		} );
 		data.specials.forEach( ( s ) => {
 			$$( '[data-fz-pill="' + s.id + '"]' ).forEach( ( pill ) => { pill.textContent = core.status( s, state.today, 'section' ); } );

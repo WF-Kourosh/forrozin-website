@@ -183,8 +183,11 @@ function fz_special_from_post( $post ) {
 	/* Missing days fall back to each other and to the calendar entries, never to "" (which would sort before every date). */
 	$count    = $count ? $count : ( $first ? $first : $end );
 	$end      = $end ? $end : max( $last, $count ); // never before the first day (e.g. only a pre-party entered)
-	/* No "Ankündigen ab": announce from the day it was published. */
-	$announce = $announce ? $announce : get_post_time( 'Y-m-d', false, $post );
+	/* No "Ankündigen ab": announce from the day it was published, in Freiburg (like fz_today(), whatever the site's timezone setting). */
+	if ( ! $announce ) {
+		$published = get_post_time( 'U', true, $post ); // false for a draft that has no date yet
+		$announce  = $published ? wp_date( 'Y-m-d', (int) $published, new DateTimeZone( 'Europe/Berlin' ) ) : fz_today();
+	}
 
 	/*
 	 * When the event sits at the top. Extra periods come first, so their label wins where they
