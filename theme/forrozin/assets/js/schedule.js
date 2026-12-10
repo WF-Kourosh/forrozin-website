@@ -67,7 +67,7 @@
 				cancel: x.cancel || '', swap: x.swap || '', theme: x.theme || '',
 			} ) ) );
 			/* An event's dates count only from its announcement date ("Ankündigen ab"). */
-			data.specials.filter( ( s ) => ! today || s.announce <= today ).forEach( ( s ) => s.entries.forEach( ( e ) => out.push( Object.assign( {
+			data.specials.filter( ( s ) => ! today || s.announce <= today ).forEach( ( s ) => s.entries.filter( ( e ) => ! s.end || e.date <= s.end ).forEach( ( e ) => out.push( Object.assign( {
 				lv: 'special', sort: String( e.time ).replace( 'ab ', '' ), href: '#event-' + s.id, url: s.url, kind: s.style, cancel: '', swap: '', theme: '',
 			}, e ) ) ) );
 			return out.sort( ( a, b ) => ( a.date + a.sort < b.date + b.sort ? -1 : a.date + a.sort > b.date + b.sort ? 1 : 0 ) );

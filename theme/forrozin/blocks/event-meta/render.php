@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 $event_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : get_the_ID();
 $event    = $event_id ? get_post( $event_id ) : null;
-if ( ! $event || 'fz_event' !== $event->post_type ) {
+if ( ! $event || 'fz_event' !== $event->post_type || post_password_required( $event ) ) { // behind a password: only the password form
 	return;
 }
 /* Built from the post itself, so drafts and scheduled events show it in the preview too. */

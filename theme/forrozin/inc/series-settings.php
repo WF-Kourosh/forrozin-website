@@ -62,15 +62,20 @@ function fz_series_page() {
 				<tr>
 					<th scope="row">Flyer</th>
 					<td>
-						<input type="hidden" name="fz_series_flyers" id="fz_series_flyers" value="<?php echo esc_attr( implode( ',', array_map( 'intval', $ids ) ) ); ?>">
-						<div id="fz-series-preview" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-							<?php foreach ( $ids as $id ) : ?>
-								<?php echo wp_get_attachment_image( (int) $id, 'thumbnail' ); ?>
-							<?php endforeach; ?>
-						</div>
+						<?php
+						/* Flyers that still exist (one deleted in the media library is dropped here). */
+						$items = array();
+						foreach ( $ids as $id ) {
+							$src = wp_get_attachment_image_url( (int) $id, 'thumbnail' );
+							if ( $src ) {
+								$items[] = array( 'id' => (int) $id, 'src' => $src );
+							}
+						}
+						?>
+						<input type="hidden" name="fz_series_flyers" id="fz_series_flyers" value="<?php echo esc_attr( implode( ',', wp_list_pluck( $items, 'id' ) ) ); ?>">
+						<div id="fz-series-preview" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px"></div>
 						<button type="button" class="button" id="fz-series-pick">Flyer auswählen oder hochladen</button>
-						<button type="button" class="button-link" id="fz-series-clear" style="margin-left:8px">Entfernen</button>
-						<p class="description">Der erste Flyer erscheint neben "Kurse &amp; Termine". Besucher:innen können ihn groß ansehen und herunterladen.</p>
+						<p class="description">Nur der <strong>erste</strong> Flyer erscheint neben "Kurse &amp; Termine" (groß ansehen und herunterladen). Neu ausgewählte Flyer kommen an den Anfang.</p>
 					</td>
 				</tr>
 			</table>
@@ -81,36 +86,66 @@ function fz_series_page() {
 	( function () {
 		const input = document.getElementById( 'fz_series_flyers' );
 		const preview = document.getElementById( 'fz-series-preview' );
+		let items = <?php echo wp_json_encode( $items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ); ?>;
 		let frame;
+		const button = ( text, onClick ) => {
+			const b = document.createElement( 'button' );
+			b.type = 'button';
+			b.className = 'button-link';
+			b.textContent = text;
+			b.addEventListener( 'click', onClick );
+			return b;
+		};
+		/* Thumbnails with "Als ersten zeigen" and "Entfernen"; the hidden field follows the list. */
+		function render() {
+			input.value = items.map( ( i ) => i.id ).join( ',' );
+			preview.innerHTML = '';
+			items.forEach( ( it, n ) => {
+				const box = document.createElement( 'div' );
+				const img = document.createElement( 'img' );
+				img.src = it.src;
+				img.width = 150;
+				img.alt = '';
+				img.style.display = 'block';
+				box.appendChild( img );
+				const bar = document.createElement( 'div' );
+				bar.style.cssText = 'display:flex;gap:10px;margin-top:4px;font-size:12px';
+				if ( n === 0 ) {
+					const on = document.createElement( 'strong' );
+					on.textContent = 'wird gezeigt';
+					bar.appendChild( on );
+				} else {
+					bar.appendChild( button( 'Als ersten zeigen', () => { items.unshift( items.splice( n, 1 )[ 0 ] ); render(); } ) );
+				}
+				bar.appendChild( button( 'Entfernen', () => { items.splice( n, 1 ); render(); } ) );
+				box.appendChild( bar );
+				preview.appendChild( box );
+			} );
+		}
+		render();
 		document.getElementById( 'fz-series-pick' ).addEventListener( 'click', function () {
 			if ( ! frame ) {
 				frame = wp.media( { title: 'Flyer der Kursreihe', button: { text: 'Übernehmen' }, library: { type: 'image' }, multiple: 'add' } ); // 'add': a click or upload adds, it does not replace
-				/* Start with the saved flyers selected, so adding one does not drop the others. */
+				/* Start with the current flyers selected, so adding one does not drop the others. */
 				frame.on( 'open', function () {
-					const selection = frame.state().get( 'selection' );
-					selection.reset( input.value.split( ',' ).filter( Boolean ).map( function ( id ) {
-						const a = wp.media.attachment( id );
+					frame.state().get( 'selection' ).reset( items.map( ( it ) => {
+						const a = wp.media.attachment( it.id );
 						a.fetch();
 						return a;
 					} ) );
 				} );
 				frame.on( 'select', function () {
-					const items = frame.state().get( 'selection' ).toJSON();
-					input.value = items.map( ( m ) => m.id ).join( ',' );
-					preview.innerHTML = '';
-					items.forEach( ( m ) => {
-						const img = document.createElement( 'img' );
-						img.src = ( m.sizes && m.sizes.thumbnail ? m.sizes.thumbnail.url : m.url );
-						img.width = 150;
-						preview.appendChild( img );
-					} );
+					const picked = frame.state().get( 'selection' ).toJSON().filter( ( m ) => m.id );
+					const had = items.map( ( i ) => i.id );
+					const src = ( m ) => ( m.sizes && m.sizes.thumbnail ? m.sizes.thumbnail.url : m.url );
+					/* New ones first (they are the new series' flyer), then the earlier ones still selected. */
+					const added = picked.filter( ( m ) => had.indexOf( m.id ) < 0 && src( m ) ).map( ( m ) => ( { id: m.id, src: src( m ) } ) );
+					const kept = items.filter( ( i ) => picked.some( ( m ) => m.id === i.id ) );
+					items = added.concat( kept );
+					render();
 				} );
 			}
 			frame.open();
-		} );
-		document.getElementById( 'fz-series-clear' ).addEventListener( 'click', function () {
-			input.value = '';
-			preview.innerHTML = '';
 		} );
 	} )();
 	</script>

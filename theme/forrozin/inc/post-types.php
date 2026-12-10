@@ -188,8 +188,18 @@ add_action( 'pre_get_posts', function ( $q ) {
 		return;
 	}
 	$ids = fz_unannounced_event_ids();
-	if ( $ids ) {
-		$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $ids ) );
+	if ( ! $ids ) {
+		return;
+	}
+	$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $ids ) );
+	/* WP_Query ignores post__not_in when "p" or post__in is set (e.g. REST ?include=42), so filter those too. */
+	if ( in_array( (int) $q->get( 'p' ), $ids, true ) ) {
+		$q->set( 'p', -1 ); // matches nothing
+	}
+	$in = array_map( 'intval', (array) $q->get( 'post__in' ) );
+	if ( $in ) {
+		$left = array_values( array_diff( $in, $ids ) );
+		$q->set( 'post__in', $left ? $left : array( 0 ) ); // array( 0 ): nothing left, match nothing
 	}
 } );
 
@@ -200,9 +210,12 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
 	return $args;
 }, 10, 2 );
 
-/* Any REST route that names one post by ID (/wp/v2/fz_event/12, in any letter case): "not found". */
+/*
+ * One event by ID over REST (/wp/v2/fz_event/12, in any letter case, also /revisions etc.): "not found".
+ * Only event routes: /wp/v2/categories/12 has nothing to do with post 12.
+ */
 add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $request ) {
-	if ( ! is_wp_error( $response ) && isset( $request['id'] ) && fz_hidden_from_public( (int) $request['id'] ) ) {
+	if ( ! is_wp_error( $response ) && preg_match( '#^/wp/v2/fz_event/(\d+)#i', $request->get_route(), $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
 		return new WP_Error( 'rest_post_invalid_id', 'Ungültige Beitrags-ID.', array( 'status' => 404 ) );
 	}
 	return $response;

@@ -49,7 +49,7 @@
 		return el( 'div', { className: 'fz-rows' },
 			rows.map( ( row, i ) => el( 'div', { key: i, style: { borderTop: '1px solid #ddd', padding: '10px 0', display: 'grid', gap: '6px' } },
 				warn && warn( row ) ? el( C.Notice, { status: 'warning', isDismissible: false }, warn( row ) ) : null,
-				fields.map( ( f ) => f.options
+				fields.filter( ( f ) => ! f.show || f.show( row ) ).map( ( f ) => f.options
 					? el( C.SelectControl, { key: f.key, label: f.label, value: row[ f.key ] || f.options[ 0 ].value, options: f.options, onChange: ( v ) => update( i, f.key, v ), __nextHasNoMarginBottom: true, __next40pxDefaultSize: true } )
 					: f.toggle
 						? el( C.ToggleControl, { key: f.key, label: f.label, checked: !! row[ f.key ], onChange: ( v ) => update( i, f.key, v ), __nextHasNoMarginBottom: true } )
@@ -128,7 +128,8 @@
 					fields: [
 						{ key: 'date', label: 'Datum', type: 'date' },
 						{ key: 'status', label: 'Status', options: [ { value: 'ok', label: 'findet statt' }, { value: 'cancel', label: 'entfällt' }, { value: 'swap', label: 'geändert (z. B. Workshop)' } ] },
-						{ key: 'note', label: 'Grund / Hinweis', placeholder: 'z. B. Festival' },
+						/* Only shown for "entfällt" / "geändert": the website shows a note only there. */
+						{ key: 'note', label: 'Grund / Hinweis', placeholder: 'z. B. Festival', show: ( row ) => ( row.status || 'ok' ) !== 'ok' },
 						{ key: 'theme', label: 'Thema (optional)', placeholder: 'z. B. Pescaria' },
 					],
 				} )

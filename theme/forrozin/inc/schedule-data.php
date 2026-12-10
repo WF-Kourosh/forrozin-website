@@ -212,6 +212,7 @@ function fz_courses_data() {
 		'post_type'      => 'fz_course',
 		'post_status'    => 'publish',
 		'fz_internal'    => true, // the theme picks what is public itself (see post-types.php)
+		'has_password'   => false, // password-protected = not public yet
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
 		'orderby'        => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
@@ -239,6 +240,7 @@ function fz_specials_data() {
 		'post_type'      => 'fz_event',
 		'post_status'    => 'publish',
 		'fz_internal'    => true, // the theme picks what is public itself (see post-types.php)
+		'has_password'   => false, // password-protected = not public yet
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
 	) );
@@ -339,6 +341,9 @@ function fz_all_entries( $today = null ) {
 			continue; // not announced yet: keep its dates out of the agenda and "Als Nächstes"
 		}
 		foreach ( $s['entries'] as $e ) {
+			if ( '' !== $s['end'] && $e['date'] > $s['end'] ) {
+				continue; // after the last day (e.g. the event was shortened): not a real date any more
+			}
 			$out[] = array_merge( $e, array(
 				'sort'   => str_replace( 'ab ', '', $e['time'] ),
 				'lv'     => 'special',
