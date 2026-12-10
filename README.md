@@ -17,7 +17,7 @@ Die Vorschau ist für Suchmaschinen gesperrt (noindex, robots.txt) und als "Entw
 ## Wie es aufgebaut ist
 
 - `plugin/forrozin-kurse/`: Plugin "Forrózin Kurse & Events", die Daten. Kursreihen (`fz_course`) und Sonder-Events (`fz_event`) mit eigenen Feldern in der Seitenleiste des Editors. Läuft mit jedem Theme, so dass Kurse und Events schon eingetragen werden können, solange noch das alte Theme aktiv ist, und beim Theme-Wechsel nichts verloren geht.
-  - Events: "Ankündigen ab", "Ganz oben: wie viele Tage vorher?" (Standard 7) und optional weitere Zeiträume mit eigenem Text (z. B. eine Woche ab Ticketverkauf). Noch nicht angekündigte Events bleiben unsichtbar (Seite, Suche, Sitemap, REST, Vor/Zurück-Links).
+  - Events: "Ankündigen ab", "Ganz oben: wie viele Tage vorher?" (Standard 7) und optional weitere Zeiträume mit eigenem Text (z. B. eine Woche ab Ticketverkauf). Noch nicht angekündigte Events bleiben unsichtbar (Seite, Suche, Sitemap, REST, Vor/Zurück-Links), ebenso ihre hochgeladenen Bilder in der Medienliste. Die Bilddatei selbst ist aber unter ihrer direkten Adresse (/wp-content/uploads/…) erreichbar, wenn jemand sie kennt oder errät: Für ein echtes Geheimnis den Flyer erst zur Ankündigung hochladen.
   - Kurse → "Kursreihe & Flyer": Überschrift und Flyer der aktuellen Kursreihe.
 - `theme/forrozin/`: WordPress-Block-Theme, das Aussehen. Die Startseite ordnet sich anhand der Daten aus dem Plugin selbst. Ohne Plugin zeigen die Kurs- und Event-Blöcke nichts an (und das Dashboard weist darauf hin), der Rest der Seite funktioniert.
   - Schriften selbst gehostet (DSGVO), keine externen Anfragen.

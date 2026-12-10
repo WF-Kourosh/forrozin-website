@@ -5,7 +5,7 @@
 //   FZ_BASE=/ npm run export       base path of the published site (default /forrozin-website/)
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile, rm, readFile, readdir, stat } from 'node:fs/promises';
-import { dirname, join, relative, posix } from 'node:path';
+import { dirname, join, relative, isAbsolute, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipSync } from 'fflate';
 
@@ -76,10 +76,13 @@ function toLocalPath(u) {
   }
 }
 
+/** Where a crawled path is saved; null if it would land outside dist/ (e.g. an encoded "..%2F"). */
 function filePathFor(pathname, isPage) {
-  const clean = decodeURIComponent(pathname.split('?')[0]);
-  if (isPage) return join(DIST, clean, clean.endsWith('.html') ? '' : 'index.html');
-  return join(DIST, clean);
+  let clean;
+  try { clean = decodeURIComponent(pathname.split('?')[0]); } catch { return null; }
+  const out = isPage ? join(DIST, clean, clean.endsWith('.html') ? '' : 'index.html') : join(DIST, clean);
+  const rel = relative(DIST, out);
+  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? out : null;
 }
 
 /** Every same-origin URL mentioned in a text file (HTML attributes, CSS url(), JSON-escaped URLs). */
@@ -152,6 +155,7 @@ async function crawl() {
     if (php) errors.push(`PHP problem on ${path}: ${php[0]}`);
     for (const u of findUrls(html, ORIGIN + path)) enqueue(u, path);
     const out = filePathFor(path, true);
+    if (!out) { errors.push(`unsafe path ${path} (page)`); continue; }
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, rewrite(cleanHtml(html)));
     log('page ', path);
@@ -162,6 +166,7 @@ async function crawl() {
     const res = await fetch(ORIGIN + path, { redirect: 'manual' }); // a redirect would save an HTML page as an image or script
     if (res.status !== 200) { errors.push(`${res.status} ${path} (asset)`); continue; }
     const out = filePathFor(path, false);
+    if (!out) { errors.push(`unsafe path ${path} (asset)`); continue; }
     await mkdir(dirname(out), { recursive: true });
     const ext = path.split('?')[0].split('.').pop().toLowerCase();
     if (['css', 'js', 'mjs', 'json', 'svg', 'txt'].includes(ext)) {

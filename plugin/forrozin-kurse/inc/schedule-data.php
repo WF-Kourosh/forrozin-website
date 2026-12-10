@@ -92,7 +92,7 @@ function fz_json_rows( $raw ) {
 
 /** A JSON list of attachment IDs. */
 function fz_json_ids( $raw ) {
-	return array_values( array_filter( array_map( 'intval', array_filter( fz_json_list( $raw ), 'is_numeric' ) ) ) );
+	return array_values( array_unique( array_filter( array_map( 'absint', array_filter( fz_json_list( $raw ), 'is_numeric' ) ) ) ) );
 }
 
 /** "2026-12-22": the format and a real calendar day. */

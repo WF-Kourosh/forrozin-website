@@ -34,8 +34,12 @@ add_action( 'init', function () {
 	$rows = function ( $v ) use ( $str ) {
 		return wp_json_encode( fz_json_rows( $str( $v ) ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 	};
+	/* Flyers: images only, that the person saving may see (not someone else's private upload), at most 30. */
 	$ids  = function ( $v ) use ( $str ) {
-		return wp_json_encode( fz_json_ids( $str( $v ) ) );
+		$keep = array_filter( fz_json_ids( $str( $v ) ), function ( $id ) {
+			return wp_attachment_is_image( $id ) && ( ! get_current_user_id() || current_user_can( 'read_post', $id ) ); // no user: the demo seed
+		} );
+		return wp_json_encode( array_slice( array_values( $keep ), 0, 30 ) );
 	};
 	$text = function ( $v ) use ( $str ) {
 		return sanitize_text_field( $str( $v ) );

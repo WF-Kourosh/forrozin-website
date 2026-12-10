@@ -176,32 +176,66 @@ foreach ( array( 'fz_course', 'fz_event' ) as $fz_type ) {
 	}, 10, 2 );
 }
 
-function fz_hidden_from_public( $post_id ) {
-	$post_id = (int) $post_id;
-	if ( ! $post_id || 'fz_event' !== get_post_type( $post_id ) || current_user_can( 'edit_post', $post_id ) ) {
-		return false;
+/*
+ * Images of a hidden event (uploaded in its editor, its flyers, its featured image): the media list
+ * (/wp/v2/media) would show them with the event's ID and address. Images that are also shown
+ * elsewhere (an announced event, the course series) stay public.
+ */
+function fz_hidden_attachment_ids() {
+	static $ids = null;
+	if ( null === $ids ) {
+		$ids    = array();
+		$events = fz_unannounced_event_ids();
+		if ( $events ) {
+			$hidden = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_parent__in' => $events, 'fields' => 'ids', 'posts_per_page' => -1, 'fz_internal' => true ) );
+			foreach ( $events as $e ) {
+				$hidden   = array_merge( $hidden, fz_json_ids( get_post_meta( $e, 'fz_flyers', true ) ) );
+				$hidden[] = (int) get_post_thumbnail_id( $e );
+			}
+			$shown = fz_json_ids( get_option( 'fz_series_flyers', '[]' ) );
+			foreach ( fz_specials_data() as $s ) {
+				if ( ! in_array( (int) $s['pid'], $events, true ) ) {
+					$shown   = array_merge( $shown, $s['flyerIds'] );
+					$shown[] = (int) get_post_thumbnail_id( $s['pid'] );
+				}
+			}
+			$ids = array_values( array_diff( array_unique( array_filter( array_map( 'intval', $hidden ) ) ), $shown ) );
+		}
 	}
-	return in_array( $post_id, fz_unannounced_event_ids(), true );
+	return $ids;
 }
 
-/* The event's own page, including its feed: "not found", with nothing of the event left in the query. */
-add_action( 'template_redirect', function () {
-	if ( is_singular( 'fz_event' ) && fz_hidden_from_public( get_queried_object_id() ) ) {
-		global $wp_query;
-		$wp_query->set_404();
-		$wp_query->is_feed    = false;
-		$wp_query->posts      = array();
-		$wp_query->post_count = 0;
-		$wp_query->post       = null;
-		$wp_query->queried_object    = null; // nothing of the event left for the 404 page or plugins
-		$wp_query->queried_object_id = 0;
-		$GLOBALS['post']             = null;
-		status_header( 404 );
-		nocache_headers();
-		/* No "canonical" redirect either (/events/geheimparty → …/geheimparty/ would answer 301 instead of 404). */
-		remove_action( 'template_redirect', 'redirect_canonical' );
+function fz_hidden_from_public( $post_id ) {
+	$post_id = (int) $post_id;
+	$type    = $post_id ? get_post_type( $post_id ) : '';
+	if ( ! in_array( $type, array( 'fz_event', 'attachment' ), true ) || current_user_can( 'edit_post', $post_id ) ) {
+		return false;
 	}
-}, 1 );
+	return in_array( $post_id, 'fz_event' === $type ? fz_unannounced_event_ids() : fz_hidden_attachment_ids(), true );
+}
+
+/*
+ * The event's own page (also its feed) and the pages of its images: "not found", with nothing of the
+ * event left in the query. Decided where WordPress itself decides on "not found" (before any header
+ * is sent), so the answer looks exactly like that of an address that does not exist.
+ */
+add_filter( 'pre_handle_404', function ( $preempt, $wp_query ) {
+	if ( $preempt || ! ( $wp_query->is_singular( 'fz_event' ) || $wp_query->is_attachment() ) || ! fz_hidden_from_public( $wp_query->get_queried_object_id() ) ) {
+		return $preempt;
+	}
+	$wp_query->set_404();
+	$wp_query->is_feed           = false;
+	$wp_query->posts             = array();
+	$wp_query->post_count        = 0;
+	$wp_query->post              = null;
+	$wp_query->queried_object    = null; // nothing of the event left for the 404 page or plugins
+	$wp_query->queried_object_id = 0;
+	status_header( 404 );
+	nocache_headers();
+	/* No "canonical" redirect either (/events/geheimparty → …/geheimparty/ would answer 301 instead of 404). */
+	remove_action( 'template_redirect', 'redirect_canonical' );
+	return true;
+}, 10, 2 );
 
 /**
  * Pauses the hiding in pre_get_posts below, for lookups that must see a hidden event to keep it hidden
@@ -219,7 +253,16 @@ function fz_hiding_paused( $set = null ) {
 function fz_url_to_post_id( $url ) {
 	fz_hiding_paused( true );
 	try {
-		return (int) url_to_postid( $url );
+		$id = (int) url_to_postid( $url );
+		/* Without pretty permalinks an event's address is ?fz_event=slug, which url_to_postid() does not read. */
+		if ( ! $id ) {
+			parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+			if ( ! empty( $args['fz_event'] ) && is_string( $args['fz_event'] ) ) {
+				$event = get_page_by_path( $args['fz_event'], OBJECT, 'fz_event' );
+				$id    = $event ? (int) $event->ID : 0;
+			}
+		}
+		return $id;
 	} finally {
 		fz_hiding_paused( false );
 	}
@@ -235,9 +278,15 @@ add_filter( 'old_slug_redirect_post_id', function ( $post_id ) {
 	return fz_hidden_from_public( $post_id ) ? 0 : $post_id;
 } );
 
+/* The address of an image page is built from its event's address (/events/geheimparty/flyer/): not for a hidden event. */
+add_filter( 'attachment_link', function ( $link, $attachment_id ) {
+	$parent = wp_get_post_parent_id( $attachment_id );
+	return $parent && fz_hidden_from_public( $parent ) ? add_query_arg( 'attachment_id', (int) $attachment_id, home_url( '/' ) ) : $link;
+}, 10, 2 );
+
 /*
- * Every other public list: search, feeds, the REST collection and REST search (/wp/v2/search).
- * Single pages are left to the check above, so an author can still open their own event.
+ * Every other public list: search, feeds, the REST collections (events and media) and REST search
+ * (/wp/v2/search). Single pages are left to the check above, so an author can still open their own event.
  * admin-ajax.php counts as "admin" too, but other plugins answer public visitors there: keep hiding.
  */
 add_action( 'pre_get_posts', function ( $q ) {
@@ -245,17 +294,21 @@ add_action( 'pre_get_posts', function ( $q ) {
 		return;
 	}
 	$types = (array) $q->get( 'post_type' );
-	if ( ! $q->is_search() && ! array_intersect( $types, array( 'fz_event', 'any' ) ) ) {
-		return;
+	$ids   = array();
+	if ( $q->is_search() || array_intersect( $types, array( 'fz_event', 'any' ) ) ) {
+		$ids = fz_unannounced_event_ids();
 	}
-	$ids = fz_unannounced_event_ids();
+	if ( $q->is_search() || array_intersect( $types, array( 'attachment', 'any' ) ) ) {
+		$ids = array_merge( $ids, fz_hidden_attachment_ids() );
+	}
 	if ( ! $ids ) {
 		return;
 	}
 	$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $ids ) );
 	/* WP_Query ignores post__not_in when "p" or post__in is set (e.g. REST ?include=42), so filter those too. */
 	if ( in_array( (int) $q->get( 'p' ), $ids, true ) ) {
-		$q->set( 'p', -1 ); // matches nothing
+		$q->set( 'p', 0 );
+		$q->set( 'post__in', array( 0 ) ); // matches nothing
 	}
 	$in = array_map( 'intval', (array) $q->get( 'post__in' ) );
 	if ( $in ) {
@@ -272,12 +325,22 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
 }, 10, 2 );
 
 /*
- * One event by ID over REST (/wp/v2/fz_event/12, in any letter case, also /revisions etc.): "not found".
- * Only event routes: /wp/v2/categories/12 has nothing to do with post 12.
+ * One hidden event or one of its images by ID over REST (/wp/v2/fz_event/12, /wp/v2/media/13, in any
+ * letter case, also /revisions etc.): "not found", in WordPress's own words, like an ID that does not exist.
+ * Only these routes: /wp/v2/categories/12 has nothing to do with post 12.
+ * Courses are only read by the editor (the site gets them from the page itself), so not public over REST:
+ * the text box of a course is never shown on the site, notes written there stay internal.
  */
 add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $request ) {
-	if ( ! is_wp_error( $response ) && preg_match( '#^/wp/v2/fz_event/(\d+)#i', $request->get_route(), $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
-		return new WP_Error( 'rest_post_invalid_id', 'Ungültige Beitrags-ID.', array( 'status' => 404 ) );
+	if ( is_wp_error( $response ) ) {
+		return $response;
+	}
+	$route = $request->get_route();
+	if ( preg_match( '#^/wp/v2/(?:fz_event|media)/(\d+)#i', $route, $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
+		return new WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), array( 'status' => 404 ) );
+	}
+	if ( preg_match( '#^/wp/v2/fz_course(?:/|$)#i', $route ) && ! current_user_can( 'edit_posts' ) ) {
+		return new WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that.' ), array( 'status' => rest_authorization_required_code() ) );
 	}
 	return $response;
 }, 10, 3 );

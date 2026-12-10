@@ -15,6 +15,13 @@ if ( ! function_exists( 'fz_demo_mode' ) ) {
 	}
 }
 
+/* Showcase mode on a real site: the plugin warns about it (with an off switch); without the plugin, warn here. */
+add_action( 'admin_notices', function () {
+	if ( fz_demo_mode() && ! defined( 'FZK_VERSION' ) && current_user_can( 'manage_options' ) ) {
+		echo '<div class="notice notice-warning"><p><strong>Vorschau-Modus ist an</strong> (Option fz_demo_mode): Suchmaschinen werden ausgesperrt, oben steht "Entwurf". Nur für die Vorschau-Seite gedacht; das Plugin "Forrózin Kurse &amp; Events" hat einen Knopf zum Ausschalten.</p></div>';
+	}
+} );
+
 add_filter( 'wp_robots', function ( $robots ) {
 	if ( fz_demo_mode() ) {
 		$robots['noindex']  = true;

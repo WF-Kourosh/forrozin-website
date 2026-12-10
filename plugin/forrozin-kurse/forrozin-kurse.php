@@ -36,6 +36,28 @@ if ( ! function_exists( 'fz_demo_mode' ) ) {
 	}
 }
 
+/*
+ * Showcase mode on a real site (e.g. a copied Playground database, or the demo seed run by mistake)
+ * would show unannounced events and tell search engines to stay away: say so in the admin area, with
+ * a button to turn it off.
+ */
+add_action( 'admin_notices', function () {
+	if ( ! fz_demo_mode() || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$off = wp_nonce_url( admin_url( 'admin-post.php?action=fz_demo_off' ), 'fz_demo_off' );
+	echo '<div class="notice notice-warning"><p><strong>Vorschau-Modus ist an.</strong> Noch nicht angekündigte Events sind öffentlich sichtbar, Suchmaschinen werden ausgesperrt, oben steht "Entwurf". Das ist nur für die Vorschau-Seite gedacht. <a class="button" href="' . esc_url( $off ) . '">Vorschau-Modus ausschalten</a></p></div>';
+} );
+add_action( 'admin_post_fz_demo_off', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 );
+	}
+	check_admin_referer( 'fz_demo_off' );
+	delete_option( 'fz_demo_mode' );
+	wp_safe_redirect( admin_url() );
+	exit;
+} );
+
 require FZK_DIR . '/inc/schedule-data.php';
 require FZK_DIR . '/inc/post-types.php';
 require FZK_DIR . '/inc/meta.php';
