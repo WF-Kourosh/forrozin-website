@@ -8,6 +8,8 @@
  * @package forrozin
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $inst = function ( $slug, $name, $text ) {
 	return '<!-- wp:column -->
 <div class="wp-block-column"><!-- wp:group {"className":"inst-icon inst-' . $slug . '","layout":{"type":"default"}} -->

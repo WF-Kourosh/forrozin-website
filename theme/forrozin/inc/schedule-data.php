@@ -18,6 +18,21 @@ function fz_today() {
 	return wp_date( 'Y-m-d', null, new DateTimeZone( 'Europe/Berlin' ) );
 }
 
+/** usort() that keeps equal items in their order, also on PHP 7.4 (stable sorting came with PHP 8.0). */
+function fz_usort( array &$list, callable $cmp ) {
+	$i = 0;
+	foreach ( $list as $k => $v ) {
+		$list[ $k ] = array( $i++, $v );
+	}
+	usort( $list, function ( $a, $b ) use ( $cmp ) {
+		$r = $cmp( $a[1], $b[1] );
+		return 0 !== $r ? $r : $a[0] - $b[0];
+	} );
+	foreach ( $list as $k => $v ) {
+		$list[ $k ] = $v[1];
+	}
+}
+
 function fz_weekday_label( $key, $long = true ) {
 	$long_names  = array( 'mon' => 'Montag', 'tue' => 'Dienstag', 'wed' => 'Mittwoch', 'thu' => 'Donnerstag', 'fri' => 'Freitag', 'sat' => 'Samstag', 'sun' => 'Sonntag' );
 	$short_names = array( 'mon' => 'Mo', 'tue' => 'Di', 'wed' => 'Mi', 'thu' => 'Do', 'fri' => 'Fr', 'sat' => 'Sa', 'sun' => 'So' );
@@ -110,7 +125,7 @@ function fz_course_from_post( $post ) {
 		}
 		$dates[] = $d;
 	}
-	usort( $dates, function ( $a, $b ) {
+	fz_usort( $dates, function ( $a, $b ) {
 		return strcmp( $a['date'], $b['date'] );
 	} );
 	$place = (string) $m( 'fz_place' );
@@ -156,7 +171,7 @@ function fz_special_from_post( $post ) {
 			'place' => $place,
 		);
 	}
-	usort( $entries, function ( $a, $b ) {
+	fz_usort( $entries, function ( $a, $b ) {
 		return strcmp( $a['date'] . $a['time'], $b['date'] . $b['time'] );
 	} );
 	$end      = fz_is_date( $m( 'fz_end' ) ) ? (string) $m( 'fz_end' ) : '';
@@ -218,8 +233,8 @@ function fz_courses_data() {
 		'orderby'        => array( 'menu_order' => 'ASC', 'title' => 'ASC' ),
 	) );
 	$cache = array_map( 'fz_course_from_post', $posts );
-	/* By start time, so each day reads top to bottom (the sort is stable: equal times keep the order above). */
-	usort( $cache, function ( $a, $b ) {
+	/* By start time, so each day reads top to bottom (fz_usort is stable: equal times keep the order above). */
+	fz_usort( $cache, function ( $a, $b ) {
 		return strcmp( $a['start'], $b['start'] );
 	} );
 	return $cache;
@@ -245,7 +260,7 @@ function fz_specials_data() {
 		'no_found_rows'  => true,
 	) );
 	$cache = array_map( 'fz_special_from_post', $posts );
-	usort( $cache, function ( $a, $b ) {
+	fz_usort( $cache, function ( $a, $b ) {
 		return strcmp( $a['countFrom'], $b['countFrom'] );
 	} );
 	return $cache;
@@ -354,7 +369,7 @@ function fz_all_entries( $today = null ) {
 			) );
 		}
 	}
-	usort( $out, function ( $a, $b ) {
+	fz_usort( $out, function ( $a, $b ) {
 		return strcmp( $a['date'] . $a['sort'], $b['date'] . $b['sort'] );
 	} );
 	return $out;
@@ -377,14 +392,19 @@ function fz_event_anchor( $s ) {
 
 /** The running course series: weekdays ("Di", "Do") and last date. null if it is over. Same as core.series in schedule.js. */
 function fz_running_series( $today ) {
-	$days = array();
-	$last = '';
+	$days  = array();
+	$last  = '';
+	$first = '';
 	foreach ( fz_courses_data() as $c ) {
 		if ( $c['ext'] || in_array( $c['lv'], array( 'all', 'gaf' ), true ) ) {
 			continue;
 		}
 		foreach ( $c['dates'] as $x ) {
-			if ( $x['date'] >= $today && empty( $x['cancel'] ) ) {
+			if ( ! empty( $x['cancel'] ) ) {
+				continue;
+			}
+			$first = ( '' === $first || $x['date'] < $first ) ? $x['date'] : $first;
+			if ( $x['date'] >= $today ) {
 				$days[ $c['day'] ] = true;
 				$last              = max( $last, $x['date'] );
 			}
@@ -400,7 +420,8 @@ function fz_running_series( $today ) {
 			$names[] = fz_weekday_label( $d, false );
 		}
 	}
-	return array( 'days' => $names, 'last' => $last );
+	/* started: false while the series is entered but has not begun yet */
+	return array( 'days' => $names, 'first' => $first, 'last' => $last, 'started' => $first <= $today );
 }
 
 /**

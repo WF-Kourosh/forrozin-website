@@ -7,6 +7,8 @@
  *
  * @package forrozin
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <!-- wp:group {"tagName":"section","align":"full","className":"hero","layout":{"type":"default"}} -->
 <section class="wp-block-group alignfull hero"><!-- wp:group {"className":"wrap","layout":{"type":"default"}} -->

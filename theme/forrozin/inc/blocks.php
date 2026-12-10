@@ -28,6 +28,9 @@ function fz_note( $text ) {
 
 /** Text for an event's status pill, e.g. "In 5 Tagen", "Läuft gerade!". Mirrors pillFor() in schedule.js. */
 function fz_pill_text( $s, $today ) {
+	if ( '' !== $s['end'] && $today > $s['end'] ) {
+		return 'Vorbei'; // first: also when "Erster Tag" was set after "Letzter Tag" by mistake
+	}
 	$n = (int) round( ( strtotime( $s['countFrom'] ) - strtotime( $today ) ) / DAY_IN_SECONDS );
 	if ( $n > 1 ) {
 		return 'In ' . $n . ' Tagen';

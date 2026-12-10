@@ -159,6 +159,9 @@
 		if ( ! ok( end ) ) {
 			return muted( 'Trage "Erster Tag" und "Letzter Tag" ein, dann siehst du hier den Ablauf.' );
 		}
+		if ( count > end ) {
+			return el( 'p', { style: { margin: 0, color: '#b32d2e' } }, '"Erster Tag" liegt nach dem letzten Tag. Bitte die beiden Daten prüfen.' );
+		}
 		if ( announce > end ) {
 			return el( 'p', { style: { margin: 0, color: '#b32d2e' } }, '"Ankündigen ab" liegt nach dem letzten Tag: So erscheint das Event nie auf der Startseite.' );
 		}

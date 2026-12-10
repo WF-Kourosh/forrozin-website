@@ -98,6 +98,19 @@ test('01.12.: between two events, the badge shows the running course series', ()
   assert.equal(b.href, '#kurse');
 });
 
+test('before the series starts, the badge says it is coming, not running', () => {
+  const t = '2026-10-20';
+  const d = { courses: data.courses, specials: [] };
+  const b = core.badge(d, t);
+  assert.equal(b.title, 'Neue Kursreihe');
+  assert.match(b.when, / · ab \d\d\.\d\d\.$/);
+});
+
+test('first day after last day by mistake: "Vorbei" once the last day is past', () => {
+  const s = { ...data.specials[0], countFrom: '2026-11-29', end: '2026-11-27' };
+  assert.equal(core.pill(s, '2026-11-28'), 'Vorbei');
+});
+
 test('07.01.: nothing left, clean empty state', () => {
   const t = '2027-01-07';
   assert.deepEqual({ ...core.placement(data, t) }, { festival: null, xmas: null });

@@ -8,6 +8,8 @@
  * @package forrozin
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $steps = array(
 	array(
 		'ewerk-weg-1-luftbild.jpg',

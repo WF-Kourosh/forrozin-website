@@ -122,3 +122,12 @@ add_action( 'init', function () {
 		) );
 	}
 } );
+
+/*
+ * The fz_* fields are edited in the theme's sidebar panels. Marked "protected", so they stay out of
+ * WordPress's old "Individuelle Felder" box: that box would save its stale copy over the sidebar's
+ * changes. Editing still works: the auth callbacks above decide who may change them.
+ */
+add_filter( 'is_protected_meta', function ( $protected, $meta_key, $meta_type ) {
+	return ( 'post' === $meta_type && 0 === strpos( (string) $meta_key, 'fz_' ) ) ? true : $protected;
+}, 10, 3 );

@@ -8,6 +8,8 @@
  * @package forrozin
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $osm = 'https://www.openstreetmap.org/search?query=';
 ?>
 <!-- wp:group {"tagName":"section","align":"full","anchor":"neu","className":"block-sec","layout":{"type":"default"}} -->

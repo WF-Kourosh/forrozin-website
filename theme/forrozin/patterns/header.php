@@ -9,6 +9,8 @@
  * @package forrozin
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $home = home_url( '/' );
 ?>
 <!-- wp:group {"className":"site-header","layout":{"type":"default"}} -->

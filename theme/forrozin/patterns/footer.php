@@ -8,6 +8,8 @@
  *
  * @package forrozin
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <!-- wp:group {"className":"site-footer","layout":{"type":"default"}} -->
 <div class="wp-block-group site-footer"><!-- wp:group {"className":"wrap","layout":{"type":"default"}} -->

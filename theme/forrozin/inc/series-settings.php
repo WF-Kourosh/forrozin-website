@@ -13,7 +13,7 @@ add_action( 'admin_menu', function () {
 		'edit.php?post_type=fz_course',
 		'Kursreihe & Flyer',
 		'Kursreihe & Flyer',
-		'publish_posts', // the same people who may publish courses and events (Authors and up), not Contributors
+		'edit_others_posts', // shared by everyone's courses: the people who may edit others' courses (Editors and up)
 		'fz-series',
 		'fz_series_page'
 	);
@@ -26,7 +26,7 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 } );
 
 add_action( 'admin_post_fz_series_save', function () {
-	if ( ! current_user_can( 'publish_posts' ) ) {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
 		wp_die( 'Keine Berechtigung.' );
 	}
 	check_admin_referer( 'fz_series_save' );

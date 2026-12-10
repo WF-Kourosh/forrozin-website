@@ -11,7 +11,7 @@ $today = fz_today();
 $live  = array_values( array_filter( fz_public_specials( $today, false ), function ( $s ) use ( $today ) {
 	return fz_visible( $s, $today );
 } ) );
-usort( $live, function ( $a, $b ) use ( $today ) {
+fz_usort( $live, function ( $a, $b ) use ( $today ) {
 	$pa = fz_promoted( $a, $today );
 	$pb = fz_promoted( $b, $today );
 	if ( $pa !== $pb ) {
@@ -27,10 +27,10 @@ if ( $live ) {
 	$when  = $s['when'];
 	$pill  = fz_status_text( $s, $today, 'badge' );
 } elseif ( $run = fz_running_series( $today ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition
-	/* No event right now, but courses are running. */
+	/* No event right now, but a course series is running or about to start. */
 	$href  = '#kurse';
-	$title = 'Kursreihe läuft';
-	$when  = implode( ' & ', $run['days'] ) . ' · bis ' . fz_short_date( $run['last'], false );
+	$title = $run['started'] ? 'Kursreihe läuft' : 'Neue Kursreihe';
+	$when  = implode( ' & ', $run['days'] ) . ( $run['started'] ? ' · bis ' . fz_short_date( $run['last'], false ) : ' · ab ' . fz_short_date( $run['first'], false ) );
 	$pill  = 'Termine ansehen';
 } else {
 	$href  = 'https://t.me/Forrozin';

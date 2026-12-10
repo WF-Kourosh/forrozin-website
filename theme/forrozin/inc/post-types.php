@@ -118,6 +118,8 @@ add_action( 'manage_fz_event_posts_custom_column', function ( $col, $post_id ) {
 		$today = fz_today();
 		if ( 'publish' !== get_post_status( $post_id ) ) {
 			echo '<span style="color:#888">noch nicht veröffentlicht</span>';
+		} elseif ( '' !== get_post( $post_id )->post_password ) {
+			echo '<span style="color:#888">passwortgeschützt, nicht auf der Startseite</span>';
 		} elseif ( '' === $s['end'] ) {
 			echo '<span style="color:#b32d2e">noch ohne Datum</span>';
 		} elseif ( $today > $s['end'] ) {
@@ -148,9 +150,30 @@ function fz_unannounced_event_ids() {
 					$ids[] = (int) $s['pid'];
 				}
 			}
+			/* Password-protected events are left out of fz_specials_data(), so check them here. */
+			$locked = get_posts( array( 'post_type' => 'fz_event', 'post_status' => 'publish', 'has_password' => true, 'posts_per_page' => -1, 'fz_internal' => true ) );
+			foreach ( $locked as $p ) {
+				if ( fz_special_from_post( $p )['announce'] > $today ) {
+					$ids[] = (int) $p->ID;
+				}
+			}
 		}
 	}
 	return $ids;
+}
+
+/* Password-protected courses and events: WordPress hides their text over REST, but not their fz_* data. */
+foreach ( array( 'fz_course', 'fz_event' ) as $fz_type ) {
+	add_filter( 'rest_prepare_' . $fz_type, function ( $response, $post ) {
+		if ( post_password_required( $post ) && ! current_user_can( 'edit_post', $post->ID ) ) {
+			$data = $response->get_data();
+			if ( isset( $data['meta'] ) ) {
+				$data['meta'] = array();
+				$response->set_data( $data );
+			}
+		}
+		return $response;
+	}, 10, 2 );
 }
 
 function fz_hidden_from_public( $post_id ) {
@@ -170,10 +193,18 @@ add_action( 'template_redirect', function () {
 		$wp_query->posts      = array();
 		$wp_query->post_count = 0;
 		$wp_query->post       = null;
+		$wp_query->queried_object    = null; // nothing of the event left for the 404 page or plugins
+		$wp_query->queried_object_id = 0;
+		$GLOBALS['post']             = null;
 		status_header( 404 );
 		nocache_headers();
 	}
 }, 1 );
+
+/* WordPress "guesses" a near-miss URL (/events/geheim → /events/geheimparty/); never towards a hidden event. */
+add_filter( 'redirect_canonical', function ( $redirect_url ) {
+	return $redirect_url && fz_hidden_from_public( url_to_postid( $redirect_url ) ) ? false : $redirect_url;
+} );
 
 /*
  * Every other public list: search, feeds, the REST collection and REST search (/wp/v2/search).

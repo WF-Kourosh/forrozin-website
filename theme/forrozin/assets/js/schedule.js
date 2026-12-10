@@ -47,6 +47,7 @@
 			return p;
 		},
 		pill( s, today ) {
+			if ( s.end && today > s.end ) return 'Vorbei'; // first: also when the first day was set after the last by mistake
 			const n = daysBetween( today, s.countFrom );
 			if ( n > 1 ) return 'In ' + n + ' Tagen';
 			if ( n === 1 ) return 'Morgen';
@@ -88,6 +89,7 @@
 			if ( ! s ) {
 				/* No event right now: show the running course series, or else the wait for the next one. */
 				const run = core.series( data, today );
+				if ( run && ! run.started ) return { href: '#kurse', url: '#kurse', title: 'Neue Kursreihe', when: run.days.join( ' & ' ) + ' · ab ' + dm( run.first ), pill: 'Termine ansehen' };
 				return run
 					? { href: '#kurse', url: '#kurse', title: 'Kursreihe läuft', when: run.days.join( ' & ' ) + ' · bis ' + dm( run.last ), pill: 'Termine ansehen' }
 					: { href: 'https://t.me/Forrozin', title: 'Neue Kursreihe', when: 'Termine werden bald angekündigt', pill: 'Auf Telegram folgen' };
@@ -105,14 +107,17 @@
 			const order = [ 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' ];
 			const short = { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' };
 			const days = {};
-			let last = '';
+			let last = '', first = '';
 			data.courses.filter( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' ).forEach( ( c ) => c.dates.forEach( ( x ) => {
-				if ( x.date >= today && ! x.cancel ) {
+				if ( x.cancel ) return;
+				if ( ! first || x.date < first ) first = x.date;
+				if ( x.date >= today ) {
 					days[ c.day ] = true;
 					if ( x.date > last ) last = x.date;
 				}
 			} ) );
-			return last ? { days: order.filter( ( d ) => days[ d ] ).map( ( d ) => short[ d ] ), last } : null;
+			/* started: false while the series is entered but has not begun yet */
+			return last ? { days: order.filter( ( d ) => days[ d ] ).map( ( d ) => short[ d ] ), first, last, started: first <= today } : null;
 		},
 		seriesOver( data, today ) {
 			return ! data.courses.some( ( c ) => ! c.ext && c.lv !== 'all' && c.lv !== 'gaf' && c.dates.some( ( x ) => x.date >= today && ! x.cancel ) );
