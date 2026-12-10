@@ -78,11 +78,6 @@ function fz_render_flyers( $flyers, $class = '' ) {
 	return $html . '</div>';
 }
 
-/** Flyers of the current course series (set under Kurse → Kursreihe & Flyer). */
-function fz_series_flyers() {
-	return fz_flyers_data( fz_json_ids( get_option( 'fz_series_flyers', '[]' ) ) );
-}
-
 /**
  * The event's text for its homepage section, rendered like on the event's own page (the event is
  * the current post, shortcodes and image markup work), but without top-level groups marked

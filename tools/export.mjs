@@ -37,6 +37,7 @@ async function startWordPress() {
   const cli = join(ROOT, 'node_modules', '@wp-playground', 'cli', 'wp-playground.js');
   const args = [cli, 'server', `--port=${PORT}`,
     "--mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin",
+    "--mount=./plugin/forrozin-kurse:/wordpress/wp-content/plugins/forrozin-kurse",
     "--blueprint=./blueprint/local.json"];
   log('starting WordPress (Playground CLI)…');
   const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -199,9 +200,23 @@ async function extras() {
   const bp = JSON.parse(blueprint); // a syntax error stops the build here instead of breaking "Selbst ausprobieren"
   if (!Array.isArray(bp.steps) || !bp.steps.length) throw new Error('blueprint/web.json has no steps');
   await writeFile(join(DIST, 'blueprint.json'), blueprint);
-  const files = {};
-  await addDir(files, join(ROOT, 'theme', 'forrozin'), 'forrozin');
-  await writeFile(join(DIST, 'forrozin-theme.zip'), zipSync(files, { level: 9 }));
+  // Each zip holds one top-level folder, as WordPress expects for an upload ("forrozin/…", "forrozin-kurse/…").
+  const zips = [['forrozin-theme.zip', 'theme/forrozin', 'forrozin'], ['forrozin-kurse.zip', 'plugin/forrozin-kurse', 'forrozin-kurse']];
+  for (const [name, dir, prefix] of zips) {
+    const files = {};
+    await addDir(files, join(ROOT, ...dir.split('/')), prefix);
+    await writeFile(join(DIST, name), zipSync(files, { level: 9 }));
+  }
+  // "Selbst ausprobieren" downloads these zips from the published site: every one it names must be built.
+  const problems = [];
+  for (const url of blueprint.match(/https?:\/\/[^"\s]+\.zip/g) || []) {
+    const name = url.split('/').pop();
+    try { await stat(join(DIST, name)); } catch { problems.push(`blueprint/web.json needs ${name}, which the export does not build`); }
+  }
+  // The plugin has to be installed before the seed runs (the seed fills in its courses and events).
+  const at = (s) => bp.steps.findIndex((x) => x.step === s);
+  if (at('installPlugin') < 0 || at('installPlugin') > at('runPHP')) problems.push('blueprint/web.json: installPlugin must come before the seed (runPHP)');
+  return problems;
 }
 
 async function leftovers(dir, hits = []) {
@@ -259,7 +274,7 @@ try {
   await rm(DIST, { recursive: true, force: true });
   await mkdir(DIST, { recursive: true });
   const { pages, assets, errors } = await crawl();
-  await extras();
+  errors.push(...await extras());
   errors.push(...await sanity(pages));
   const hits = await leftovers(DIST);
   if (hits.length) errors.push('local URLs left in: ' + hits.join(', '));

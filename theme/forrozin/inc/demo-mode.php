@@ -8,8 +8,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-function fz_demo_mode() {
-	return (bool) get_option( 'fz_demo_mode', false );
+/* The plugin "Forrózin Kurse & Events" defines the same function (it loads first); this one is for the theme alone. */
+if ( ! function_exists( 'fz_demo_mode' ) ) {
+	function fz_demo_mode() {
+		return (bool) get_option( 'fz_demo_mode', false );
+	}
 }
 
 add_filter( 'wp_robots', function ( $robots ) {
@@ -28,6 +31,25 @@ add_filter( 'wp_robots', function ( $robots ) {
  */
 add_filter( 'pre_determine_locale', function ( $locale ) {
 	return fz_demo_mode() ? 'de_DE' : $locale;
+} );
+
+/*
+ * The site is German. If WordPress runs without the German language pack (e.g. the showcase),
+ * still print German month and weekday names in dates.
+ */
+add_filter( 'wp_date', function ( $date ) {
+	if ( 0 !== strpos( determine_locale(), 'de' ) || is_textdomain_loaded( 'default' ) ) {
+		/* Not German (e.g. an admin who set their profile to English), or the German pack is installed. */
+		return $date;
+	}
+	static $map = null;
+	if ( null === $map ) {
+		$map = array_combine(
+			array( 'January', 'February', 'March', 'May', 'June', 'July', 'October', 'December', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ),
+			array( 'Januar', 'Februar', 'März', 'Mai', 'Juni', 'Juli', 'Oktober', 'Dezember', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag' )
+		);
+	}
+	return strtr( $date, $map );
 } );
 
 add_filter( 'body_class', function ( $classes ) {

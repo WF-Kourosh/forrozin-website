@@ -1,7 +1,7 @@
 {
   "name": "forrozin-website",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "WordPress block theme and static showcase for the Forrózin Freiburg website redesign",
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "fonts": "node tools/copy-fonts.mjs",
-    "dev": "wp-playground-cli server --port=9400 --mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin --blueprint=./blueprint/local.json --login",
+    "dev": "wp-playground-cli server --port=9400 --mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin --mount=./plugin/forrozin-kurse:/wordpress/wp-content/plugins/forrozin-kurse --blueprint=./blueprint/local.json --login",
     "export": "node tools/export.mjs",
     "preview": "node tools/serve.mjs",
     "test": "node --test tools/schedule.test.mjs"

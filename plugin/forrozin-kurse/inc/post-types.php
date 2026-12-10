@@ -2,7 +2,7 @@
 /**
  * Content types: course series (Kursreihen) and special events (Sonder-Events).
  *
- * @package forrozin
+ * @package forrozin-kurse
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -54,10 +54,10 @@ add_action( 'init', function () {
 	) );
 } );
 
-/* After the theme is switched on, rebuild the permalinks once so /events/… works without re-saving the settings. */
-add_action( 'after_switch_theme', function () {
-	update_option( 'fz_flush_rewrite', 1 );
-} );
+/*
+ * After the plugin is activated (see forrozin-kurse.php), rebuild the permalinks once, here on the next
+ * request, when the types above are registered, so /events/… works without re-saving the settings.
+ */
 add_action( 'init', function () {
 	if ( get_option( 'fz_flush_rewrite' ) ) {
 		flush_rewrite_rules();
@@ -251,6 +251,20 @@ add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $re
 	}
 	return $response;
 }, 10, 3 );
+
+/*
+ * "Previous / next post" links (e.g. Twenty Thirteen under an event, or the Post Navigation block):
+ * WordPress finds the neighbour with its own query, outside the checks above. Leave hidden events out.
+ */
+foreach ( array( 'get_previous_post_where', 'get_next_post_where' ) as $fz_hook ) {
+	add_filter( $fz_hook, function ( $where, $in_same_term, $excluded_terms, $taxonomy, $post ) {
+		if ( ! $post || 'fz_event' !== get_post_type( $post ) || current_user_can( 'edit_others_posts' ) ) {
+			return $where;
+		}
+		$ids = array_map( 'intval', fz_unannounced_event_ids() );
+		return $ids ? $where . ' AND p.ID NOT IN (' . implode( ',', $ids ) . ')' : $where;
+	}, 10, 5 );
+}
 
 /* oEmbed (/wp-json/oembed/1.0/embed?url=…) looks the post up by URL, outside the checks above. */
 add_filter( 'oembed_request_post_id', function ( $post_id ) {

@@ -7,6 +7,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+if ( ! fz_has_data() ) {
+	return; // plugin "Forrózin Kurse & Events" not active: nothing to show
+}
+
 $label  = get_option( 'fz_series_label', '' );
 $intro  = get_option( 'fz_series_intro', '' );
 $flyers = fz_series_flyers();

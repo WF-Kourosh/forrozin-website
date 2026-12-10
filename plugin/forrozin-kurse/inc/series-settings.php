@@ -3,7 +3,7 @@
  * Kurse → Kursreihe & Flyer: one small page for what belongs to the whole course series
  * (period, short text, the flyer that also goes to Telegram and Instagram).
  *
- * @package forrozin
+ * @package forrozin-kurse
  */
 
 defined( 'ABSPATH' ) || exit;

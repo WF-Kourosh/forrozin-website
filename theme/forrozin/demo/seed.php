@@ -2,7 +2,8 @@
 /**
  * Demo content for the showcase: the real November/December 2026 programme of Forrózin Freiburg.
  *
- * Run after wp-load.php with the theme active (see blueprint/*.json). Safe to run more than once:
+ * Run after wp-load.php with the theme and the plugin "Forrózin Kurse & Events" active
+ * (see blueprint/*.json). Safe to run more than once:
  * entries are found by slug and updated.
  *
  * @package forrozin
@@ -19,6 +20,12 @@ if ( ! function_exists( 'fz_seed_error' ) ) {
 	function fz_seed_error( $message ) {
 		$GLOBALS['fz_seed_errors'][] = $message;
 	}
+}
+
+/* Courses and events come from the plugin "Forrózin Kurse & Events": without it there is nothing to fill in. */
+if ( ! post_type_exists( 'fz_course' ) || ! post_type_exists( 'fz_event' ) || ! function_exists( 'fz_courses_data' ) ) {
+	echo "Forrózin demo content has problems:\nDas Plugin \"Forrózin Kurse & Events\" ist nicht aktiv (Blueprint: activatePlugin/installPlugin vor dem Seed).\n";
+	exit( 1 );
 }
 
 /* ---------------- settings ---------------- */

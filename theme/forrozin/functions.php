@@ -7,16 +7,22 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FZ_VERSION', '0.2.0' );
+define( 'FZ_VERSION', '0.3.0' );
 define( 'FZ_DIR', get_template_directory() );
 define( 'FZ_URI', get_template_directory_uri() );
 
-require FZ_DIR . '/inc/post-types.php';
-require FZ_DIR . '/inc/meta.php';
-require FZ_DIR . '/inc/schedule-data.php';
-require FZ_DIR . '/inc/blocks.php';
+/*
+ * Courses, events and their data live in the companion plugin "Forrózin Kurse & Events"
+ * (plugin/forrozin-kurse in the repository), so they survive a theme change and can be entered
+ * before this theme is switched on. Without the plugin, the theme's course and event blocks render
+ * nothing; the rest of the site works as usual.
+ */
+function fz_has_data() {
+	return function_exists( 'fz_courses_data' );
+}
+
 require FZ_DIR . '/inc/demo-mode.php';
-require FZ_DIR . '/inc/series-settings.php';
+require FZ_DIR . '/inc/blocks.php';
 
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'editor-styles' );
@@ -41,6 +47,9 @@ add_filter( 'render_block', function ( $html, $block ) {
 
 /** Print the schedule data once, for schedule.js to re-render against the visitor's own date. */
 add_action( 'wp_footer', function () {
+	if ( ! fz_has_data() ) {
+		return; // plugin missing: the blocks rendered nothing, and schedule.js does nothing without #fz-data
+	}
 	if ( empty( $GLOBALS['fz_page_has_blocks'] ) && ! fz_demo_mode() ) {
 		return; // e.g. a blog post or Impressum: nothing on it depends on the date (the showcase keeps it for its date simulator)
 	}
@@ -58,19 +67,12 @@ add_action( 'wp_footer', function () {
 	echo '<script id="fz-data" type="application/json">' . wp_json_encode( $payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP ) . '</script>' . "\n";
 }, 5 );
 
-/** Editor: sidebar panels for course series and special events. */
-add_action( 'enqueue_block_editor_assets', function () {
-	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-	if ( ! $screen || ! in_array( $screen->post_type, array( 'fz_course', 'fz_event' ), true ) ) {
+/** Admin hint when the plugin is missing: the homepage would show no courses or events. */
+add_action( 'admin_notices', function () {
+	if ( fz_has_data() || ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
-	wp_enqueue_script(
-		'forrozin-editor-panel',
-		FZ_URI . '/assets/js/editor-panel.js',
-		array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n', 'wp-block-editor', 'wp-media-utils' ),
-		FZ_VERSION,
-		true
-	);
+	echo '<div class="notice notice-warning"><p><strong>Forrózin-Theme:</strong> Das Plugin "Forrózin Kurse &amp; Events" ist nicht aktiv. Ohne das Plugin zeigt die Startseite keine Kurse, Termine und Events. Bitte unter <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">Plugins</a> aktivieren.</p></div>';
 } );
 
 /** Keep the page lean: no emoji script, no oEmbed discovery, no generator tag. */

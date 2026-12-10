@@ -4,7 +4,7 @@
  *
  * Lists of dates are stored as JSON strings so they round-trip through the REST API unchanged.
  *
- * @package forrozin
+ * @package forrozin-kurse
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -124,7 +124,7 @@ add_action( 'init', function () {
 } );
 
 /*
- * The fz_* fields are edited in the theme's sidebar panels. Marked "protected", so they stay out of
+ * The fz_* fields are edited in the plugin's sidebar panels (assets/js/editor-panel.js). Marked "protected", so they stay out of
  * WordPress's old "Individuelle Felder" box: that box would save its stale copy over the sidebar's
  * changes. Editing still works: the auth callbacks above decide who may change them.
  */

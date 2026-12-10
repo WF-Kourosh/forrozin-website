@@ -2,10 +2,11 @@
 /**
  * Schedule data: turns course series and events into one dated list.
  *
- * The same shape is printed as JSON for assets/js/schedule.js, which re-renders it against the
- * visitor's own date. The PHP helpers here render the first state on the server.
+ * The Forrózin theme prints the same shape as JSON for its assets/js/schedule.js, which re-renders
+ * it against the visitor's own date, and uses the helpers here to render the first state on the
+ * server. Keep the shape in step with the theme.
  *
- * @package forrozin
+ * @package forrozin-kurse
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -226,7 +227,7 @@ function fz_courses_data() {
 	$posts = get_posts( array(
 		'post_type'      => 'fz_course',
 		'post_status'    => 'publish',
-		'fz_internal'    => true, // the theme picks what is public itself (see post-types.php)
+		'fz_internal'    => true, // this plugin picks what is public itself (see post-types.php)
 		'has_password'   => false, // password-protected = not public yet
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
@@ -254,7 +255,7 @@ function fz_specials_data() {
 	$posts = get_posts( array(
 		'post_type'      => 'fz_event',
 		'post_status'    => 'publish',
-		'fz_internal'    => true, // the theme picks what is public itself (see post-types.php)
+		'fz_internal'    => true, // this plugin picks what is public itself (see post-types.php)
 		'has_password'   => false, // password-protected = not public yet
 		'posts_per_page' => -1,
 		'no_found_rows'  => true,
@@ -296,6 +297,11 @@ function fz_top_range( $s, $today ) {
 
 function fz_promoted( $s, $today ) {
 	return fz_visible( $s, $today ) && null !== fz_top_range( $s, $today );
+}
+
+/** Flyers of the current course series (set under Kurse → Kursreihe & Flyer). */
+function fz_series_flyers() {
+	return fz_flyers_data( fz_json_ids( get_option( 'fz_series_flyers', '[]' ) ) );
 }
 
 /** Flyers as plain data: attachment IDs to image URLs. Falls back to the featured image. */
@@ -423,25 +429,6 @@ function fz_running_series( $today ) {
 	/* started: false while the series is entered but has not begun yet */
 	return array( 'days' => $names, 'first' => $first, 'last' => $last, 'started' => $first <= $today );
 }
-
-/**
- * The site is German. If WordPress runs without the German language pack (e.g. the local build),
- * still print German month and weekday names in dates.
- */
-add_filter( 'wp_date', function ( $date ) {
-	if ( 0 !== strpos( determine_locale(), 'de' ) || is_textdomain_loaded( 'default' ) ) {
-		/* Not German (e.g. an admin who set their profile to English), or the German pack is installed. */
-		return $date;
-	}
-	static $map = null;
-	if ( null === $map ) {
-		$map = array_combine(
-			array( 'January', 'February', 'March', 'May', 'June', 'July', 'October', 'December', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ),
-			array( 'Januar', 'Februar', 'März', 'Mai', 'Juni', 'Juli', 'Oktober', 'Dezember', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag' )
-		);
-	}
-	return strtr( $date, $map );
-} );
 
 /** Post title as plain text (get_the_title() returns HTML entities such as &amp; and &#8211;). */
 function fz_plain_title( $post ) {

@@ -16,9 +16,10 @@ Die Vorschau ist für Suchmaschinen gesperrt (noindex, robots.txt) und als "Entw
 
 ## Wie es aufgebaut ist
 
-- `theme/forrozin/`: WordPress-Block-Theme. Kursreihen (`fz_course`) und Sonder-Events (`fz_event`) mit eigenen Feldern in der Seitenleiste des Editors; die Startseite ordnet sich anhand der Daten selbst.
-  - Events: "Ankündigen ab", "Ganz oben: wie viele Tage vorher?" (Standard 7) und optional weitere Zeiträume mit eigenem Text (z. B. eine Woche ab Ticketverkauf).
+- `plugin/forrozin-kurse/`: Plugin "Forrózin Kurse & Events", die Daten. Kursreihen (`fz_course`) und Sonder-Events (`fz_event`) mit eigenen Feldern in der Seitenleiste des Editors. Läuft mit jedem Theme, so dass Kurse und Events schon eingetragen werden können, solange noch das alte Theme aktiv ist, und beim Theme-Wechsel nichts verloren geht.
+  - Events: "Ankündigen ab", "Ganz oben: wie viele Tage vorher?" (Standard 7) und optional weitere Zeiträume mit eigenem Text (z. B. eine Woche ab Ticketverkauf). Noch nicht angekündigte Events bleiben unsichtbar (Seite, Suche, Sitemap, REST, Vor/Zurück-Links).
   - Kurse → "Kursreihe & Flyer": Überschrift und Flyer der aktuellen Kursreihe.
+- `theme/forrozin/`: WordPress-Block-Theme, das Aussehen. Die Startseite ordnet sich anhand der Daten aus dem Plugin selbst. Ohne Plugin zeigen die Kurs- und Event-Blöcke nichts an (und das Dashboard weist darauf hin), der Rest der Seite funktioniert.
   - Schriften selbst gehostet (DSGVO), keine externen Anfragen.
 - `theme/forrozin/demo/`: Demo-Inhalte (Stand Dezember 2026, Texte und Flyer von der jetzigen Website).
 - `tools/export.mjs`: startet WordPress lokal (WordPress Playground, ohne PHP/Docker), lädt alle Seiten und schreibt eine statische Kopie nach `dist/`.
@@ -43,7 +44,7 @@ npm run export    # statische Kopie nach dist/
 npm run preview   # dist/ unter http://localhost:4173/forrozin-website/
 ```
 
-Das Theme kann später direkt auf das echte WordPress (immerda) installiert werden; der Demo-Modus (Banner, noindex) ist dort aus.
+Theme und Plugin können später direkt auf das echte WordPress (immerda) installiert werden; der Demo-Modus (Banner, noindex) ist dort aus. `npm run export` legt beide als Zip nach `dist/` (`forrozin-theme.zip`, `forrozin-kurse.zip`), zum Hochladen unter Design → Themes bzw. Plugins. Reihenfolge: zuerst das Plugin (Kurse und Events eintragen, Events bis zum Wechsel als Entwurf), dann das Theme.
 
 ## Notizen zur jetzigen Seite
 

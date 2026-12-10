@@ -8,6 +8,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+if ( ! fz_has_data() ) {
+	return; // plugin "Forrózin Kurse & Events" not active: nothing to show
+}
+
 $today = fz_today();
 $items = array_reverse( array_filter( fz_public_specials( $today ), function ( $s ) {
 	return $s['archive'] && '' !== $s['end'];

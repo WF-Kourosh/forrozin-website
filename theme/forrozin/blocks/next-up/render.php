@@ -7,6 +7,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+if ( ! fz_has_data() ) {
+	return; // plugin "Forrózin Kurse & Events" not active: nothing to show
+}
+
 $today = fz_today();
 $next  = fz_next_entry( $today );
 $text  = $next

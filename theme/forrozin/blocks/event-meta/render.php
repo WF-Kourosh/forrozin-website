@@ -8,6 +8,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+if ( ! fz_has_data() ) {
+	return; // plugin "Forrózin Kurse & Events" not active: nothing to show
+}
+
 $event_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : get_the_ID();
 $event    = $event_id ? get_post( $event_id ) : null;
 if ( ! $event || 'fz_event' !== $event->post_type || post_password_required( $event ) ) { // behind a password: only the password form

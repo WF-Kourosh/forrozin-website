@@ -7,6 +7,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+if ( ! fz_has_data() ) {
+	return; // plugin "Forrózin Kurse & Events" not active: nothing to show
+}
+
 $today = fz_today();
 ?>
 <div <?php echo get_block_wrapper_attributes( array( 'class' => 'fz-schedule' ) ); // phpcs:ignore ?> data-fz="schedule">
