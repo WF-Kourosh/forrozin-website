@@ -50,7 +50,7 @@ add_action( 'admin_notices', function () {
 } );
 add_action( 'admin_post_fz_demo_off', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 );
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), '', array( 'response' => 403 ) );
 	}
 	check_admin_referer( 'fz_demo_off' );
 	delete_option( 'fz_demo_mode' );

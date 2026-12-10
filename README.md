@@ -38,7 +38,7 @@ gh workflow run pages.yml --ref main
 
 ```
 npm ci
-npm run dev       # WordPress auf http://127.0.0.1:9400, Login admin / password
+npm run dev       # WordPress auf http://127.0.0.1:9400 (nur von diesem Rechner aus), Login admin / password
 npm test          # Datumslogik
 npm run export    # statische Kopie nach dist/
 npm run preview   # dist/ unter http://localhost:4173/forrozin-website/

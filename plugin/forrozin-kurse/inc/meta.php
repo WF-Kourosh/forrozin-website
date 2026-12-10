@@ -34,10 +34,10 @@ add_action( 'init', function () {
 	$rows = function ( $v ) use ( $str ) {
 		return wp_json_encode( fz_json_rows( $str( $v ) ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 	};
-	/* Flyers: images only, that the person saving may see (not someone else's private upload), at most 30. */
+	/* Flyers: images only, that the person saving may see (not someone else's private upload, not the flyer of a hidden event they cannot edit), at most 30. */
 	$ids  = function ( $v ) use ( $str ) {
 		$keep = array_filter( fz_json_ids( $str( $v ) ), function ( $id ) {
-			return wp_attachment_is_image( $id ) && ( ! get_current_user_id() || current_user_can( 'read_post', $id ) ); // no user: the demo seed
+			return wp_attachment_is_image( $id ) && ( ! get_current_user_id() || ( current_user_can( 'read_post', $id ) && ! fz_hidden_from_public( $id ) ) ); // no user: the demo seed
 		} );
 		return wp_json_encode( array_slice( array_values( $keep ), 0, 30 ) );
 	};
@@ -136,3 +136,16 @@ add_action( 'init', function () {
 add_filter( 'is_protected_meta', function ( $protected, $meta_key, $meta_type ) {
 	return ( 'post' === $meta_type && 0 === strpos( (string) $meta_key, 'fz_' ) ) ? true : $protected;
 }, 10, 3 );
+
+/*
+ * The featured image of an event is shown like a flyer: the same rule, someone who cannot edit a hidden
+ * event may not pick its images (WordPress itself accepts any image ID there).
+ */
+foreach ( array( 'add_post_metadata', 'update_post_metadata' ) as $fz_hook ) {
+	add_filter( $fz_hook, function ( $check, $object_id, $meta_key, $meta_value ) {
+		if ( '_thumbnail_id' !== $meta_key || 'fz_event' !== get_post_type( $object_id ) || ! get_current_user_id() ) {
+			return $check;
+		}
+		return fz_hidden_from_public( (int) $meta_value ) ? false : $check;
+	}, 10, 4 );
+}

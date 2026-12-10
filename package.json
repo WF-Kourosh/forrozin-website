@@ -9,7 +9,7 @@
   },
   "scripts": {
     "fonts": "node tools/copy-fonts.mjs",
-    "dev": "wp-playground-cli server --port=9400 --mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin --mount=./plugin/forrozin-kurse:/wordpress/wp-content/plugins/forrozin-kurse --blueprint=./blueprint/local.json --login",
+    "dev": "node --require ./tools/localhost-only.cjs node_modules/@wp-playground/cli/wp-playground.js server --port=9400 --mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin --mount=./plugin/forrozin-kurse:/wordpress/wp-content/plugins/forrozin-kurse --blueprint=./blueprint/local.json",
     "export": "node tools/export.mjs",
     "preview": "node tools/serve.mjs",
     "test": "node --test tools/schedule.test.mjs"

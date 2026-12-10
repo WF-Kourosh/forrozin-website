@@ -215,26 +215,26 @@ function fz_hidden_from_public( $post_id ) {
 }
 
 /*
- * The event's own page (also its feed) and the pages of its images: "not found", with nothing of the
- * event left in the query. Decided where WordPress itself decides on "not found" (before any header
- * is sent), so the answer looks exactly like that of an address that does not exist.
+ * The event's own page (also its feed, embed, trackback) and the page of one of its images, by any
+ * address or query (/events/x/, ?p=, ?post_type=attachment&p=, …): WordPress simply does not find it.
+ * Everything after that (404, an empty feed, redirects) is then exactly what a missing address gets,
+ * so nobody can tell a hidden event from one that does not exist.
  */
-add_filter( 'pre_handle_404', function ( $preempt, $wp_query ) {
-	if ( $preempt || ! ( $wp_query->is_singular( 'fz_event' ) || $wp_query->is_attachment() ) || ! fz_hidden_from_public( $wp_query->get_queried_object_id() ) ) {
-		return $preempt;
+add_filter( 'posts_results', function ( $posts, $q ) {
+	if ( ! $posts || is_admin() || ! $q->is_main_query() || ! $q->is_singular() ) {
+		return $posts;
 	}
-	$wp_query->set_404();
-	$wp_query->is_feed           = false;
-	$wp_query->posts             = array();
-	$wp_query->post_count        = 0;
-	$wp_query->post              = null;
-	$wp_query->queried_object    = null; // nothing of the event left for the 404 page or plugins
-	$wp_query->queried_object_id = 0;
-	status_header( 404 );
-	nocache_headers();
-	/* No "canonical" redirect either (/events/geheimparty → …/geheimparty/ would answer 301 instead of 404). */
-	remove_action( 'template_redirect', 'redirect_canonical' );
-	return true;
+	return array_values( array_filter( $posts, function ( $p ) {
+		return ! fz_hidden_from_public( $p->ID );
+	} ) );
+}, 10, 2 );
+
+/*
+ * Links to a hidden event (e.g. wp-trackback.php/12 redirects to the event's link): the plain address a
+ * draft has, without the slug. People who can edit the event get the real one.
+ */
+add_filter( 'post_type_link', function ( $link, $post ) {
+	return 'fz_event' === $post->post_type && fz_hidden_from_public( $post->ID ) ? add_query_arg( array( 'post_type' => 'fz_event', 'p' => (int) $post->ID ), home_url( '/' ) ) : $link;
 }, 10, 2 );
 
 /**
@@ -268,10 +268,46 @@ function fz_url_to_post_id( $url ) {
 	}
 }
 
-/* WordPress "guesses" a near-miss URL (/events/geheim → /events/geheimparty/); never towards a hidden event. */
-add_filter( 'redirect_canonical', function ( $redirect_url ) {
-	return $redirect_url && fz_hidden_from_public( fz_url_to_post_id( $redirect_url ) ) ? false : $redirect_url;
+/*
+ * WordPress "guesses" near-miss addresses (/events/geh → the first post whose slug starts with "geh").
+ * Hidden posts are left out of that search itself (so the guess goes to the next public post, exactly
+ * as if the hidden one did not exist): refusing the redirect afterwards would give the slug away, letter by letter.
+ */
+add_filter( 'pre_redirect_guess_404_permalink', function ( $pre ) {
+	static $busy = false;
+	$ids = array_map( 'intval', array_merge( fz_unannounced_event_ids(), fz_hidden_attachment_ids() ) );
+	if ( null !== $pre || $busy || ! $ids ) {
+		return $pre;
+	}
+	global $wpdb;
+	$head = "SELECT ID FROM $wpdb->posts WHERE post_name ";
+	$skip = function ( $sql ) use ( $head, $wpdb, $ids ) {
+		return 0 === strpos( $sql, $head ) ? "SELECT ID FROM $wpdb->posts WHERE ID NOT IN (" . implode( ',', $ids ) . ') AND post_name ' . substr( $sql, strlen( $head ) ) : $sql;
+	};
+	$busy = true;
+	add_filter( 'query', $skip );
+	try {
+		$guess = redirect_guess_404_permalink();
+	} finally {
+		remove_filter( 'query', $skip );
+		$busy = false;
+	}
+	return $guess ? $guess : false;
 } );
+
+/*
+ * Other redirects towards a hidden event (?p=12 → its address): refused, like for an address that does not
+ * exist. Only clean-ups of an address that already names it (/events/geheimparty! → /events/geheimparty/)
+ * go through: a missing slug gets the same clean-up, and nothing new is given away.
+ */
+add_filter( 'redirect_canonical', function ( $redirect_url, $requested_url ) {
+	$id = $redirect_url ? fz_url_to_post_id( $redirect_url ) : 0;
+	if ( ! fz_hidden_from_public( $id ) ) {
+		return $redirect_url;
+	}
+	$slug = get_post_field( 'post_name', $id );
+	return $slug && false !== strpos( strtolower( rawurldecode( (string) $requested_url ) ), strtolower( rawurldecode( $slug ) ) ) ? $redirect_url : false;
+}, 10, 2 );
 
 /* A renamed event's old address redirects to the new one; not while the event is hidden. */
 add_filter( 'old_slug_redirect_post_id', function ( $post_id ) {
@@ -326,8 +362,18 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
 
 /*
  * One hidden event or one of its images by ID over REST (/wp/v2/fz_event/12, /wp/v2/media/13, in any
- * letter case, also /revisions etc.): "not found", in WordPress's own words, like an ID that does not exist.
- * Only these routes: /wp/v2/categories/12 has nothing to do with post 12.
+ * letter case, also /autosaves etc.): "not found", in WordPress's own words, like an ID that does not
+ * exist. Only these routes: /wp/v2/categories/12 has nothing to do with post 12.
+ * Returns 'id' or 'parent' (a route below the post), or '' when the route is not about a hidden post.
+ */
+function fz_rest_hidden_route( $route ) {
+	if ( preg_match( '#^/wp/v2/(?:fz_event|media)/(\d+)(/[^/]+)?#i', $route, $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
+		return empty( $m[2] ) || '/' === $m[2] ? 'id' : 'parent';
+	}
+	return '';
+}
+
+/*
  * Courses are only read by the editor (the site gets them from the page itself), so not public over REST:
  * the text box of a course is never shown on the site, notes written there stay internal.
  */
@@ -335,15 +381,29 @@ add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $re
 	if ( is_wp_error( $response ) ) {
 		return $response;
 	}
-	$route = $request->get_route();
-	if ( preg_match( '#^/wp/v2/(?:fz_event|media)/(\d+)#i', $route, $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
+	$route  = $request->get_route();
+	$hidden = fz_rest_hidden_route( $route );
+	if ( 'id' === $hidden ) {
 		return new WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.' ), array( 'status' => 404 ) );
+	}
+	if ( 'parent' === $hidden ) {
+		return new WP_Error( 'rest_post_invalid_parent', __( 'Invalid post parent ID.' ), array( 'status' => 404 ) );
 	}
 	if ( preg_match( '#^/wp/v2/fz_course(?:/|$)#i', $route ) && ! current_user_can( 'edit_posts' ) ) {
 		return new WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that.' ), array( 'status' => rest_authorization_required_code() ) );
 	}
 	return $response;
 }, 10, 3 );
+
+/* WordPress then lists the allowed methods ("Allow: GET"), also for OPTIONS: a missing ID gets none. */
+add_filter( 'rest_post_dispatch', function ( $response, $server, $request ) {
+	if ( $response instanceof WP_HTTP_Response && fz_rest_hidden_route( $request->get_route() ) ) {
+		$headers = $response->get_headers();
+		unset( $headers['Allow'] );
+		$response->set_headers( $headers );
+	}
+	return $response;
+}, 20, 3 );
 
 /*
  * "Previous / next post" links (e.g. Twenty Thirteen under an event, or the Post Navigation block):

@@ -35,7 +35,7 @@ async function waitFor(url, ms) {
 
 async function startWordPress() {
   const cli = join(ROOT, 'node_modules', '@wp-playground', 'cli', 'wp-playground.js');
-  const args = [cli, 'server', `--port=${PORT}`,
+  const args = ['--require', join(ROOT, 'tools', 'localhost-only.cjs'), cli, 'server', `--port=${PORT}`, // reachable from this computer only
     "--mount=./theme/forrozin:/wordpress/wp-content/themes/forrozin",
     "--mount=./plugin/forrozin-kurse:/wordpress/wp-content/plugins/forrozin-kurse",
     "--blueprint=./blueprint/local.json"];
