@@ -34,10 +34,10 @@ add_action( 'init', function () {
 	$rows = function ( $v ) use ( $str ) {
 		return wp_json_encode( fz_json_rows( $str( $v ) ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 	};
-	/* Flyers: images only, that the person saving may see (not someone else's private upload, not the flyer of a hidden event they cannot edit), at most 30. */
+	/* Flyers: images only, not one of a hidden event the person saving cannot edit, at most 30 (same rule as featured images below). */
 	$ids  = function ( $v ) use ( $str ) {
 		$keep = array_filter( fz_json_ids( $str( $v ) ), function ( $id ) {
-			return wp_attachment_is_image( $id ) && ( ! get_current_user_id() || ( current_user_can( 'read_post', $id ) && ! fz_hidden_from_public( $id ) ) ); // no user: the demo seed
+			return wp_attachment_is_image( $id ) && ( ! get_current_user_id() || ! fz_hidden_from_public( $id ) ); // no user: the demo seed
 		} );
 		return wp_json_encode( array_slice( array_values( $keep ), 0, 30 ) );
 	};
@@ -138,9 +138,9 @@ add_filter( 'is_protected_meta', function ( $protected, $meta_key, $meta_type ) 
 }, 10, 3 );
 
 /*
- * Featured images (of events, and of any post: a blog post can show one too): the same rule as for
- * flyers. Only an image the person may see, and not one of a hidden event they cannot edit (WordPress
- * itself accepts any image ID there).
+ * Featured images (of events, and of any post: a blog post can show one too): not an image of a hidden
+ * event the person cannot edit (WordPress itself accepts any image ID there; anything else the media
+ * window offers stays allowed, or the image would silently not be saved).
  */
 foreach ( array( 'add_post_metadata', 'update_post_metadata' ) as $fz_hook ) {
 	add_filter( $fz_hook, function ( $check, $object_id, $meta_key, $meta_value ) {
@@ -148,6 +148,6 @@ foreach ( array( 'add_post_metadata', 'update_post_metadata' ) as $fz_hook ) {
 		if ( '_thumbnail_id' !== $meta_key || $id <= 0 || ! get_current_user_id() ) {
 			return $check;
 		}
-		return ! current_user_can( 'read_post', $id ) || fz_hidden_from_public( $id ) ? false : $check;
+		return fz_hidden_from_public( $id ) ? false : $check;
 	}, 10, 4 );
 }

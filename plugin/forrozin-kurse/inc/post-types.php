@@ -180,17 +180,29 @@ foreach ( array( 'fz_course', 'fz_event' ) as $fz_type ) {
  * Images of a hidden event (uploaded in its editor, its flyers, its featured image): the media list
  * (/wp/v2/media) would show them with the event's ID and address. Images that are also shown
  * elsewhere (an announced event, the course series) stay public.
+ * Returns image ID => the hidden events that use it.
  */
-function fz_hidden_attachment_ids() {
-	static $ids = null;
-	if ( null === $ids ) {
-		$ids    = array();
+function fz_hidden_attachment_map() {
+	static $map = null;
+	if ( null === $map ) {
+		$map    = array();
 		$events = fz_unannounced_event_ids();
 		if ( $events ) {
-			$hidden = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_parent__in' => $events, 'fields' => 'ids', 'posts_per_page' => -1, 'fz_internal' => true ) );
+			$use = function ( $att, $event ) use ( &$map ) {
+				$att = (int) $att;
+				if ( $att > 0 ) {
+					$map[ $att ][] = (int) $event;
+				}
+			};
+			$children = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_parent__in' => $events, 'fields' => 'id=>parent', 'posts_per_page' => -1, 'fz_internal' => true ) );
+			foreach ( $children as $att => $parent ) { // WordPress 7.x: objects; older versions: ID => parent
+				is_object( $parent ) ? $use( $parent->ID, $parent->post_parent ) : $use( $att, $parent );
+			}
 			foreach ( $events as $e ) {
-				$hidden   = array_merge( $hidden, fz_json_ids( get_post_meta( $e, 'fz_flyers', true ) ) );
-				$hidden[] = (int) get_post_thumbnail_id( $e );
+				foreach ( fz_json_ids( get_post_meta( $e, 'fz_flyers', true ) ) as $att ) {
+					$use( $att, $e );
+				}
+				$use( get_post_thumbnail_id( $e ), $e );
 			}
 			$shown = fz_json_ids( get_option( 'fz_series_flyers', '[]' ) );
 			foreach ( fz_specials_data() as $s ) {
@@ -199,19 +211,40 @@ function fz_hidden_attachment_ids() {
 					$shown[] = (int) get_post_thumbnail_id( $s['pid'] );
 				}
 			}
-			$ids = array_values( array_diff( array_unique( array_filter( array_map( 'intval', $hidden ) ) ), $shown ) );
+			$map = array_diff_key( $map, array_flip( array_map( 'intval', $shown ) ) );
 		}
 	}
-	return $ids;
+	return $map;
 }
 
+function fz_hidden_attachment_ids() {
+	return array_keys( fz_hidden_attachment_map() );
+}
+
+/*
+ * Hidden from the person asking? An event: unless they may edit it. An image of hidden events: unless
+ * they may edit the image or one of those events (an author keeps the flyers of her own surprise, also
+ * one an editor uploaded for her).
+ */
 function fz_hidden_from_public( $post_id ) {
 	$post_id = (int) $post_id;
 	$type    = $post_id ? get_post_type( $post_id ) : '';
-	if ( ! in_array( $type, array( 'fz_event', 'attachment' ), true ) || current_user_can( 'edit_post', $post_id ) ) {
+	if ( 'fz_event' === $type ) {
+		return in_array( $post_id, fz_unannounced_event_ids(), true ) && ! current_user_can( 'edit_post', $post_id );
+	}
+	if ( 'attachment' !== $type ) {
 		return false;
 	}
-	return in_array( $post_id, 'fz_event' === $type ? fz_unannounced_event_ids() : fz_hidden_attachment_ids(), true );
+	$map = fz_hidden_attachment_map();
+	if ( ! isset( $map[ $post_id ] ) || current_user_can( 'edit_post', $post_id ) ) {
+		return false;
+	}
+	foreach ( $map[ $post_id ] as $event ) {
+		if ( current_user_can( 'edit_post', $event ) ) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /*
@@ -262,6 +295,10 @@ function fz_url_to_post_id( $url ) {
 				$id    = $event ? (int) $event->ID : 0;
 			}
 		}
+		/* The image file itself (/wp-content/uploads/…/flyer.jpg). */
+		if ( ! $id ) {
+			$id = (int) attachment_url_to_postid( strtok( (string) $url, '?' ) );
+		}
 		return $id;
 	} finally {
 		fz_hiding_paused( false );
@@ -297,19 +334,25 @@ add_filter( 'pre_redirect_guess_404_permalink', function ( $pre ) {
 } );
 
 /*
- * Other redirects towards a hidden event (?p=12 → its address): refused, like for an address that does not
- * exist (WordPress never redirects ?p=, ?page_id= or ?attachment_id= of a missing ID). Only clean-ups of an
- * address whose path already names it (/events/geheimparty! → /events/geheimparty) go through: a missing
- * slug gets the same clean-up, and nothing new is given away.
+ * Other redirects towards a hidden event or image: refused, like for an address that does not exist.
+ * - Asked for by ID (?p=, ?page_id=, ?attachment_id=, ?subpost_id=, also from a rewrite rule): WordPress
+ *   never redirects a missing ID (and would send an image request on to the image file itself).
+ * - Otherwise only clean-ups of an address whose path already names it (/events/geheimparty! →
+ *   /events/geheimparty) go through: a missing slug gets the same clean-up, and nothing new is given away.
  */
 add_filter( 'redirect_canonical', function ( $redirect_url, $requested_url ) {
-	$id = $redirect_url ? fz_url_to_post_id( $redirect_url ) : 0;
-	if ( ! fz_hidden_from_public( $id ) ) {
+	if ( ! $redirect_url ) {
 		return $redirect_url;
 	}
-	parse_str( (string) wp_parse_url( $requested_url, PHP_URL_QUERY ), $args );
-	if ( array_intersect_key( $args, array_flip( array( 'p', 'page_id', 'attachment_id' ) ) ) ) {
-		return false;
+	foreach ( array( 'p', 'page_id', 'attachment_id', 'subpost_id' ) as $qv ) {
+		$v = get_query_var( $qv );
+		if ( is_scalar( $v ) && fz_hidden_from_public( absint( $v ) ) ) {
+			return false;
+		}
+	}
+	$id = fz_url_to_post_id( $redirect_url );
+	if ( ! fz_hidden_from_public( $id ) ) {
+		return $redirect_url;
 	}
 	$path = strtolower( rawurldecode( (string) wp_parse_url( $requested_url, PHP_URL_PATH ) ) );
 	$slug = strtolower( rawurldecode( (string) get_post_field( 'post_name', $id ) ) );
@@ -321,10 +364,13 @@ add_filter( 'old_slug_redirect_post_id', function ( $post_id ) {
 	return fz_hidden_from_public( $post_id ) ? 0 : $post_id;
 } );
 
-/* The address of an image page is built from its event's address (/events/geheimparty/flyer/): not for a hidden event. */
+/*
+ * The address of an image page carries its slug, and the event's (/events/geheimparty/flyer/): for a
+ * hidden image or an image of a hidden event, the plain ?attachment_id= address instead.
+ */
 add_filter( 'attachment_link', function ( $link, $attachment_id ) {
 	$parent = wp_get_post_parent_id( $attachment_id );
-	return $parent && fz_hidden_from_public( $parent ) ? add_query_arg( 'attachment_id', (int) $attachment_id, home_url( '/' ) ) : $link;
+	return fz_hidden_from_public( $attachment_id ) || ( $parent && fz_hidden_from_public( $parent ) ) ? add_query_arg( 'attachment_id', (int) $attachment_id, home_url( '/' ) ) : $link;
 }, 10, 2 );
 
 /*
@@ -375,11 +421,18 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args, $post_type ) {
  * One hidden event or one of its images by ID over REST (/wp/v2/fz_event/12, /wp/v2/media/13, in any
  * letter case, also /autosaves etc.): "not found", in WordPress's own words, like an ID that does not
  * exist. Only these routes: /wp/v2/categories/12 has nothing to do with post 12.
- * Returns 'id' or 'parent' (a route below the post), or '' when the route is not about a hidden post.
+ * Returns 'id', 'parent' (a route below the post) or 'comment', or '' when the route is not about a hidden post.
  */
 function fz_rest_hidden_route( $route ) {
 	if ( preg_match( '#^/wp/v2/(?:fz_event|media)/(\d+)(/[^/]+)?#i', $route, $m ) && fz_hidden_from_public( (int) $m[1] ) ) {
 		return ! empty( $m[2] ) && preg_match( '#^/(?:autosaves|revisions)$#i', $m[2] ) ? 'parent' : 'id'; // core's wording for a missing post
+	}
+	/* One comment on a hidden event or image (/wp/v2/comments/5): the comment lists already leave them out. */
+	if ( preg_match( '#^/wp/v2/comments/(\d+)#i', $route, $m ) ) {
+		$comment = get_comment( (int) $m[1] );
+		if ( $comment && fz_hidden_from_public( (int) $comment->comment_post_ID ) ) {
+			return 'comment';
+		}
 	}
 	return '';
 }
@@ -399,6 +452,9 @@ add_filter( 'rest_request_before_callbacks', function ( $response, $handler, $re
 	}
 	if ( 'parent' === $hidden ) {
 		return new WP_Error( 'rest_post_invalid_parent', __( 'Invalid post parent ID.' ), array( 'status' => 404 ) );
+	}
+	if ( 'comment' === $hidden ) {
+		return new WP_Error( 'rest_comment_invalid_id', __( 'Invalid comment ID.' ), array( 'status' => 404 ) );
 	}
 	if ( preg_match( '#^/wp/v2/fz_course(?:/|$)#i', $route ) && ! current_user_can( 'edit_posts' ) ) {
 		return new WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that.' ), array( 'status' => rest_authorization_required_code() ) );
@@ -465,14 +521,52 @@ add_action( 'pre_get_comments', function ( $q ) {
 	if ( ! $ids ) {
 		return;
 	}
-	$q->query_vars['post__not_in'] = array_merge( (array) $q->query_vars['post__not_in'], $ids );
+	/* Comment queries start these as '' (not array()), and also take "5,9": parse, never cast. */
+	$not_in                        = empty( $q->query_vars['post__not_in'] ) ? array() : wp_parse_id_list( $q->query_vars['post__not_in'] );
+	$q->query_vars['post__not_in'] = array_merge( $not_in, $ids );
 	if ( ! empty( $q->query_vars['post_id'] ) && in_array( (int) $q->query_vars['post_id'], $ids, true ) ) {
 		$q->query_vars['post_id']  = 0;
 		$q->query_vars['post__in'] = array( 0 ); // matches nothing
-	}
-	$in = array_map( 'intval', (array) $q->query_vars['post__in'] );
-	if ( $in ) {
-		$left                      = array_values( array_diff( $in, $ids ) );
+	} elseif ( ! empty( $q->query_vars['post__in'] ) ) {
+		$left                      = array_values( array_diff( wp_parse_id_list( $q->query_vars['post__in'] ), $ids ) );
 		$q->query_vars['post__in'] = $left ? $left : array( 0 );
 	}
+} );
+
+/*
+ * Admin area, media details: one image by ID (the media window, upload.php?item=12) is fetched outside
+ * the lists above, and every image says which post it was "uploaded to". Neither for a hidden event or
+ * image the person may not edit.
+ */
+add_action( 'wp_ajax_get-attachment', function () {
+	$id = isset( $_REQUEST['id'] ) ? absint( wp_unslash( $_REQUEST['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification -- read-only, core checks the rest
+	if ( $id && fz_hidden_from_public( $id ) ) {
+		wp_send_json_error();
+	}
+}, 0 );
+
+add_filter( 'wp_prepare_attachment_for_js', function ( $response, $attachment ) {
+	if ( ! empty( $response['uploadedTo'] ) && fz_hidden_from_public( (int) $response['uploadedTo'] ) ) {
+		unset( $response['uploadedToTitle'], $response['uploadedToLink'] );
+		$response['uploadedTo'] = 0;
+	}
+	return $response;
+}, 10, 2 );
+
+/* XML-RPC (wp.getMediaItem, used by old apps): one image by ID, outside the lists above. */
+add_filter( 'xmlrpc_methods', function ( $methods ) {
+	if ( isset( $methods['wp.getMediaItem'] ) ) {
+		$methods['wp.getMediaItem'] = function ( $args ) {
+			global $wp_xmlrpc_server;
+			$user = $wp_xmlrpc_server->login( $args[1] ?? '', $args[2] ?? '' );
+			if ( ! $user ) {
+				return $wp_xmlrpc_server->error;
+			}
+			if ( fz_hidden_from_public( (int) ( $args[3] ?? 0 ) ) ) {
+				return new IXR_Error( 404, __( 'Invalid attachment ID.' ) );
+			}
+			return $wp_xmlrpc_server->wp_getMediaItem( $args );
+		};
+	}
+	return $methods;
 } );
