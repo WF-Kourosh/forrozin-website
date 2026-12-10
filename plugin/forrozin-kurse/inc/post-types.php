@@ -211,6 +211,21 @@ function fz_hidden_attachment_map() {
 					$shown[] = (int) get_post_thumbnail_id( $s['pid'] );
 				}
 			}
+			/* Also shown: images uploaded to or featured on a published post or page (a venue photo reused as a flyer). */
+			if ( $map ) {
+				global $wpdb;
+				$in    = "'" . implode( "','", array_map( 'intval', array_keys( $map ) ) ) . "'";
+				$not   = implode( ',', array_map( 'intval', $events ) );
+				$types = "'" . implode( "','", array_map( 'esc_sql', array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) ) ) . "'";
+				$pub   = "p.post_status = 'publish' AND p.post_password = '' AND p.post_type IN ($types) AND p.ID NOT IN ($not)";
+				// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers and escaped post type names only
+				$shown = array_merge(
+					$shown,
+					$wpdb->get_col( "SELECT a.ID FROM {$wpdb->posts} a JOIN {$wpdb->posts} p ON p.ID = a.post_parent WHERE a.ID IN ($in) AND $pub" ),
+					$wpdb->get_col( "SELECT m.meta_value FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE m.meta_key = '_thumbnail_id' AND m.meta_value IN ($in) AND $pub" )
+				);
+				// phpcs:enable
+			}
 			$map = array_diff_key( $map, array_flip( array_map( 'intval', $shown ) ) );
 		}
 	}
@@ -257,10 +272,31 @@ add_filter( 'posts_results', function ( $posts, $q ) {
 	if ( ! $posts || is_admin() || ! $q->is_main_query() || ! $q->is_singular() ) {
 		return $posts;
 	}
-	return array_values( array_filter( $posts, function ( $p ) {
+	$left = array_values( array_filter( $posts, function ( $p ) {
 		return ! fz_hidden_from_public( $p->ID );
 	} ) );
+	/*
+	 * Found by its slug (/flyer/ is an image): WordPress has noted its ID, and that it is an image. A missing
+	 * address has neither, and redirects are worked out from them, so forget both. Asked for by ID, the ID
+	 * stays, like for a missing ID.
+	 */
+	$asked = fz_asked_query_vars();
+	if ( ! $left && ! array_filter( array_intersect_key( $asked, array_flip( array( 'p', 'page_id', 'attachment_id', 'subpost_id' ) ) ) ) ) {
+		$q->set( 'p', 0 );
+		$q->set( 'page_id', 0 );
+		$q->set( 'attachment_id', 0 );
+		if ( $q->is_attachment ) {
+			$q->is_attachment = false;
+			$q->set( 'post_type', isset( $asked['post_type'] ) ? $asked['post_type'] : '' );
+		}
+	}
+	return $left;
 }, 10, 2 );
+
+/* The query variables of the request itself (address and rewrite rule), before WordPress adds what it found. */
+function fz_asked_query_vars() {
+	return isset( $GLOBALS['wp'] ) && is_array( $GLOBALS['wp']->query_vars ) ? $GLOBALS['wp']->query_vars : array();
+}
 
 /*
  * Links to a hidden event (e.g. wp-trackback.php/12 redirects to the event's link): the plain address a
@@ -337,16 +373,17 @@ add_filter( 'pre_redirect_guess_404_permalink', function ( $pre ) {
  * Other redirects towards a hidden event or image: refused, like for an address that does not exist.
  * - Asked for by ID (?p=, ?page_id=, ?attachment_id=, ?subpost_id=, also from a rewrite rule): WordPress
  *   never redirects a missing ID (and would send an image request on to the image file itself).
- * - Otherwise only clean-ups of an address whose path already names it (/events/geheimparty! →
- *   /events/geheimparty) go through: a missing slug gets the same clean-up, and nothing new is given away.
+ * - Otherwise only clean-ups of an address that already names it, in its path or as ?fz_event=/?name=
+ *   etc. (/events/geheimparty! → /events/geheimparty, /index.php?fz_event=geheimparty → /?fz_event=…):
+ *   a missing slug gets the same clean-up, and nothing new is given away.
  */
 add_filter( 'redirect_canonical', function ( $redirect_url, $requested_url ) {
 	if ( ! $redirect_url ) {
 		return $redirect_url;
 	}
+	$asked = fz_asked_query_vars();
 	foreach ( array( 'p', 'page_id', 'attachment_id', 'subpost_id' ) as $qv ) {
-		$v = get_query_var( $qv );
-		if ( is_scalar( $v ) && fz_hidden_from_public( absint( $v ) ) ) {
+		if ( isset( $asked[ $qv ] ) && is_scalar( $asked[ $qv ] ) && fz_hidden_from_public( absint( $asked[ $qv ] ) ) ) {
 			return false;
 		}
 	}
@@ -354,9 +391,17 @@ add_filter( 'redirect_canonical', function ( $redirect_url, $requested_url ) {
 	if ( ! fz_hidden_from_public( $id ) ) {
 		return $redirect_url;
 	}
-	$path = strtolower( rawurldecode( (string) wp_parse_url( $requested_url, PHP_URL_PATH ) ) );
 	$slug = strtolower( rawurldecode( (string) get_post_field( 'post_name', $id ) ) );
-	return '' !== $slug && false !== strpos( $path, $slug ) ? $redirect_url : false;
+	if ( '' === $slug ) {
+		return false;
+	}
+	foreach ( array( 'name', 'pagename', 'attachment', 'subpost', 'fz_event' ) as $qv ) {
+		if ( isset( $asked[ $qv ] ) && is_string( $asked[ $qv ] ) && strtolower( rawurldecode( sanitize_title_for_query( wp_basename( $asked[ $qv ] ) ) ) ) === $slug ) {
+			return $redirect_url;
+		}
+	}
+	$path = strtolower( rawurldecode( (string) wp_parse_url( $requested_url, PHP_URL_PATH ) ) );
+	return false !== strpos( $path, $slug ) ? $redirect_url : false;
 }, 10, 2 );
 
 /* A renamed event's old address redirects to the new one; not while the event is hidden. */
@@ -544,6 +589,20 @@ add_action( 'wp_ajax_get-attachment', function () {
 		wp_send_json_error();
 	}
 }, 0 );
+add_action( 'wp_ajax_send-attachment-to-editor', function () {
+	$att = isset( $_POST['attachment'] ) && is_array( $_POST['attachment'] ) ? wp_unslash( $_POST['attachment'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput -- only the ID is read; core checks the rest
+	if ( fz_hidden_from_public( absint( $att['id'] ?? 0 ) ) ) {
+		wp_send_json_error();
+	}
+}, 0 );
+add_action( 'wp_ajax_get-post-thumbnail-html', function () {
+	$id = isset( $_POST['thumbnail_id'] ) ? absint( wp_unslash( $_POST['thumbnail_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification -- core checks it
+	if ( fz_hidden_from_public( $id ) ) {
+		add_filter( 'wp_get_attachment_image_src', function ( $image, $attachment_id ) use ( $id ) {
+			return (int) $attachment_id === $id ? false : $image; // the empty box, as for a missing image
+		}, 10, 2 );
+	}
+}, 0 );
 
 add_filter( 'wp_prepare_attachment_for_js', function ( $response, $attachment ) {
 	if ( ! empty( $response['uploadedTo'] ) && fz_hidden_from_public( (int) $response['uploadedTo'] ) ) {
@@ -553,20 +612,43 @@ add_filter( 'wp_prepare_attachment_for_js', function ( $response, $attachment ) 
 	return $response;
 }, 10, 2 );
 
-/* XML-RPC (wp.getMediaItem, used by old apps): one image by ID, outside the lists above. */
-add_filter( 'xmlrpc_methods', function ( $methods ) {
-	if ( isset( $methods['wp.getMediaItem'] ) ) {
-		$methods['wp.getMediaItem'] = function ( $args ) {
-			global $wp_xmlrpc_server;
-			$user = $wp_xmlrpc_server->login( $args[1] ?? '', $args[2] ?? '' );
-			if ( ! $user ) {
-				return $wp_xmlrpc_server->error;
-			}
-			if ( fz_hidden_from_public( (int) ( $args[3] ?? 0 ) ) ) {
-				return new IXR_Error( 404, __( 'Invalid attachment ID.' ) );
-			}
-			return $wp_xmlrpc_server->wp_getMediaItem( $args );
-		};
+/*
+ * XML-RPC (wp.getMediaItem, used by old apps): one image by ID, outside the lists above. Runs after
+ * WordPress's own login and permission check, and ends the request with "not found".
+ */
+add_action( 'xmlrpc_call', function ( $method, $args = array(), $server = null ) {
+	if ( 'wp.getMediaItem' === $method && is_array( $args ) && $server && fz_hidden_from_public( (int) ( $args[3] ?? 0 ) ) ) {
+		$server->error( new IXR_Error( 404, __( 'Invalid attachment ID.' ) ) );
 	}
-	return $methods;
-} );
+}, 10, 3 );
+
+/*
+ * "Uploaded to: <title>" (media list, image edit screen) is shown to anyone who may read the event, and a
+ * published event counts as readable. A hidden event is readable only for people who may edit it; the
+ * others get WordPress's "(Private post)". Images themselves are not affected (WordPress does not ask
+ * this for an image's event).
+ */
+add_filter( 'map_meta_cap', function ( $caps, $cap, $user_id, $args ) {
+	if ( 'read_post' === $cap && ! empty( $args[0] ) && is_numeric( $args[0] ) ) {
+		$id = (int) $args[0];
+		if ( 'fz_event' === get_post_type( $id ) && in_array( $id, fz_unannounced_event_ids(), true ) && ! user_can( $user_id, 'edit_post', $id ) ) {
+			return array( 'do_not_allow' );
+		}
+	}
+	return $caps;
+}, 10, 4 );
+
+/*
+ * Attaching an image to a hidden event the person cannot edit (XML-RPC wp.editPost lets authors set any
+ * parent on their own images) would show them its title as "Uploaded to": the image keeps its old parent.
+ */
+add_filter( 'wp_insert_attachment_data', function ( $data, $postarr ) {
+	$parent = isset( $data['post_parent'] ) ? (int) $data['post_parent'] : 0;
+	if ( $parent && get_current_user_id() && fz_hidden_from_public( $parent ) ) {
+		$old = empty( $postarr['ID'] ) ? 0 : (int) wp_get_post_parent_id( (int) $postarr['ID'] );
+		if ( $old !== $parent ) {
+			$data['post_parent'] = $old;
+		}
+	}
+	return $data;
+}, 10, 2 );
